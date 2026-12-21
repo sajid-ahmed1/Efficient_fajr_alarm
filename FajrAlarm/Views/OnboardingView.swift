@@ -40,7 +40,7 @@ struct OnboardingView: View {
                 case .lightSleep:
                     page(icon: "waveform.path.ecg",
                          title: "Light sleep",
-                         text: "In the last part of your wake window, your watch uses your movement and heart rate to catch light sleep, then taps your wrist.",
+                         text: "Woken from deep sleep, you feel groggy. Your watch waits for light sleep in your wake window, so getting up is easier.",
                          button: "Next", action: next)
                 case .getUp:
                     page(icon: "figure.walk",

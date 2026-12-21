@@ -186,3 +186,64 @@ struct WatchStatusRow: View {
         return sync.isWatchAppInstalled ? Theme.mint : Theme.violet
     }
 }
+
+/// A simple picture of sleep cycles: light and deep sleep alternate, and the
+/// alarm picks a light moment inside your window.
+struct SleepCycleChart: View {
+    // Sleep depth over the last part of the night: 0 = awake, 1 = deep.
+    private let depth: [Double] = [0.35, 0.8, 0.95, 0.9, 0.5, 0.25, 0.3, 0.75, 0.9, 0.7, 0.35, 0.15, 0.3, 0.6, 0.45]
+    private let wakeIndex = 11
+    private let windowStart = 0.62
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            GeometryReader { geo in
+                let w = geo.size.width, h = geo.size.height
+                let point = { (i: Int) -> CGPoint in
+                    CGPoint(x: w * Double(i) / Double(depth.count - 1), y: 8 + (h - 16) * depth[i])
+                }
+                ZStack(alignment: .topLeading) {
+                    // The wake window.
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Theme.coral.opacity(0.18))
+                        .frame(width: w * (1 - windowStart), height: h)
+                        .offset(x: w * windowStart)
+                    // Sleep depth line.
+                    Path { path in
+                        path.move(to: point(0))
+                        for i in 1..<depth.count {
+                            let p0 = point(i - 1), p1 = point(i)
+                            let mid = (p0.x + p1.x) / 2
+                            path.addCurve(to: p1, control1: CGPoint(x: mid, y: p0.y), control2: CGPoint(x: mid, y: p1.y))
+                        }
+                    }
+                    .stroke(Theme.violet, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    // The moment we wake you.
+                    Circle()
+                        .fill(Theme.mint)
+                        .frame(width: 16, height: 16)
+                        .overlay(Circle().stroke(.black, lineWidth: 3))
+                        .position(point(wakeIndex))
+                }
+            }
+            .frame(height: 110)
+
+            HStack {
+                legend(color: Theme.violet, text: "Light ↑  Deep ↓")
+                Spacer()
+                legend(color: Theme.mint, text: "We wake you here")
+            }
+        }
+        .padding(16)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Chart: sleep goes from light to deep and back in cycles. Inside your wake window, the alarm goes off at a light moment.")
+    }
+
+    private func legend(color: Color, text: String) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(text).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.secondary)
+        }
+    }
+}

@@ -9,17 +9,18 @@ struct PhoneOnboardingView: View {
     @State private var step = 0
     @State private var showCustomTime = false
 
-    private let stepCount = 7
+    private let stepCount = 8
 
     var body: some View {
         Group {
             switch step {
             case 0: welcome
-            case 1: whereAreYou
-            case 2: whichMethod
-            case 3: latestTime
-            case 4: howEarly
-            case 5: howManySteps
+            case 1: whyLightSleep
+            case 2: whereAreYou
+            case 3: whichMethod
+            case 4: latestTime
+            case 5: howEarly
+            case 6: howManySteps
             default: yourWatch
             }
         }
@@ -73,10 +74,50 @@ struct PhoneOnboardingView: View {
         .background(Color.black.ignoresSafeArea())
     }
 
-    // MARK: 1. Location
+    // MARK: 1. Why light sleep
+
+    private var whyLightSleep: some View {
+        QuestionPage(step: 1, stepCount: stepCount,
+                     title: "Why wake in light sleep?",
+                     subtitle: "Through the night your sleep goes up and down, from light to deep and back, about every 90 minutes.",
+                     button: "Got it", onBack: back, action: next) {
+            SleepCycleChart()
+                .padding(.bottom, 6)
+            reason(icon: "tortoise.fill", color: Theme.violet,
+                   title: "Woken from deep sleep",
+                   text: "You feel heavy and groggy. It can take half an hour or more to clear.")
+            reason(icon: "sun.max.fill", color: Theme.mint,
+                   title: "Woken from light sleep",
+                   text: "You're already close to awake, so getting up is easier and your head is clearer.")
+            reason(icon: "moon.stars.fill", color: Theme.coral,
+                   title: "Better for Fajr",
+                   text: "Up and alert means praying with focus, and less chance of falling back asleep.")
+        }
+    }
+
+    private func reason(icon: String, color: Color, title: String, text: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(.black)
+                .frame(width: 40, height: 40)
+                .background(color, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 17, weight: .bold))
+                Text(text)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 2)
+    }
+
+    // MARK: 2. Location
 
     private var whereAreYou: some View {
-        QuestionPage(step: 1, stepCount: stepCount,
+        QuestionPage(step: 2, stepCount: stepCount,
                      title: "Where are you?",
                      subtitle: "Fajr time depends on where you live. Your location stays on your devices.",
                      button: settings.hasLocation ? "Continue" : (location.isUpdating ? "Finding you…" : "Use my location"),
@@ -100,10 +141,10 @@ struct PhoneOnboardingView: View {
         }
     }
 
-    // MARK: 2. Method
+    // MARK: 3. Method
 
     private var whichMethod: some View {
-        QuestionPage(step: 2, stepCount: stepCount,
+        QuestionPage(step: 3, stepCount: stepCount,
                      title: "Which Fajr time do you follow?",
                      subtitle: "Ask your local mosque if you're not sure. Most people use Muslim World League.",
                      button: "Continue", onBack: back, action: next) {
@@ -118,7 +159,7 @@ struct PhoneOnboardingView: View {
         }
     }
 
-    // MARK: 3. Latest wake-up time
+    // MARK: 4. Latest wake-up time
 
     private struct TimeOption: Identifiable {
         let title: String
@@ -139,7 +180,7 @@ struct PhoneOnboardingView: View {
     }
 
     private var latestTime: some View {
-        QuestionPage(step: 3, stepCount: stepCount,
+        QuestionPage(step: 4, stepCount: stepCount,
                      title: "What's the latest you want to be woken?",
                      subtitle: "We'll never wake you later than this.",
                      button: "Continue", onBack: back, action: next) {
@@ -176,10 +217,10 @@ struct PhoneOnboardingView: View {
         }
     }
 
-    // MARK: 4. Smart window
+    // MARK: 5. Smart window
 
     private var howEarly: some View {
-        QuestionPage(step: 4, stepCount: stepCount,
+        QuestionPage(step: 5, stepCount: stepCount,
                      title: "How early can we wake you?",
                      subtitle: "If you're in light sleep before your latest time, we'll wake you then. You'll feel fresher.",
                      button: "Continue", onBack: back, action: next) {
@@ -201,10 +242,10 @@ struct PhoneOnboardingView: View {
         return "\(timeString(start))–\(timeString(end))"
     }
 
-    // MARK: 5. Steps
+    // MARK: 6. Steps
 
     private var howManySteps: some View {
-        QuestionPage(step: 5, stepCount: stepCount,
+        QuestionPage(step: 6, stepCount: stepCount,
                      title: "How many steps to turn it off?",
                      subtitle: "There's no snooze. The alarm stops when you stand up and walk.",
                      button: "Continue", onBack: back, action: next) {
@@ -217,10 +258,10 @@ struct PhoneOnboardingView: View {
         }
     }
 
-    // MARK: 6. Watch
+    // MARK: 7. Watch
 
     private var yourWatch: some View {
-        QuestionPage(step: 6, stepCount: stepCount,
+        QuestionPage(step: 7, stepCount: stepCount,
                      title: "Last step: your watch",
                      subtitle: "Your answers are already on your watch. Do these once:",
                      button: "Finish", onBack: back) {
