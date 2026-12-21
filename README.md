@@ -1,6 +1,12 @@
-# Rise for Fajr (Apple Watch)
+# Rise for Fajr (iPhone + Apple Watch)
 
-A watch-only SwiftUI app that wakes you for Fajr with a vibration, during light sleep, and only stops once you've got up and walked.
+A SwiftUI app that wakes you for Fajr with a vibration, during light sleep, and only stops once you've got up and walked.
+
+## Apps
+
+- **iPhone** (`RiseForFajrPhone/`): set up once with one simple question per screen (location, Fajr method, latest wake-up time, how early, steps to stop), then change anything later. Installing it installs the watch app automatically, as long as Automatic App Install is on in the Watch app (the default).
+- **Apple Watch** (`FajrAlarm/`): runs the alarm. If you set up on the phone, the watch only asks for motion and heart-rate permission. It also works without the phone.
+- **Shared** (`Shared/`): settings, Fajr maths, theme, and `SettingsSync`, which keeps settings the same on both through WatchConnectivity. The most recent change wins.
 
 ## How it works
 
@@ -20,13 +26,13 @@ Requires Xcode 15+ and watchOS 10+.
 
 ```sh
 brew install xcodegen
-xcodegen          # creates FajrAlarm.xcodeproj from project.yml
-open FajrAlarm.xcodeproj
+xcodegen          # creates RiseForFajr.xcodeproj from project.yml
+open RiseForFajr.xcodeproj
 ```
 
-Set your Team and a unique bundle ID, then run on a real watch. Smart alarm sessions, motion and the pedometer don't work properly in the simulator.
+Set your Team on both targets and change the bundle IDs (the watch ID must start with the iPhone ID). Run the `RiseForFajr` scheme on your iPhone with a paired watch. Smart alarm sessions, motion and the pedometer don't work properly in the simulator.
 
-Without XcodeGen: create a new **watchOS › App** (watch-only) project, add the `FajrAlarm/` sources, add the **Background Modes › Smart alarm** capability, add the **HealthKit** capability, and add the three usage descriptions from `project.yml` to Info.
+Without XcodeGen: create a new **iOS App with Watch App** project, add `RiseForFajrPhone/` + `Shared/` to the iOS target and `FajrAlarm/` + `Shared/` to the watch target, add **Background Modes › Smart alarm** and **HealthKit** to the watch target, and copy the usage descriptions from `project.yml`.
 
 ## Limits to know
 

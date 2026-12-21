@@ -16,12 +16,14 @@ enum Theme {
 /// Full-width coral pill button.
 struct PopButtonStyle: ButtonStyle {
     var color: Color = Theme.coral
+    var height: CGFloat = 44
+    var fontSize: CGFloat = 16
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 16, weight: .bold))
+            .font(.system(size: fontSize, weight: .bold))
             .foregroundStyle(.black)
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: height)
             .background(color, in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(.spring(duration: 0.2), value: configuration.isPressed)

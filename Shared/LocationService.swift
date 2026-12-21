@@ -47,6 +47,10 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
             let settings = AppSettings.shared
             settings.latitude = loc.coordinate.latitude
             settings.longitude = loc.coordinate.longitude
+            // Town name for display. Times don't need it, so don't wait.
+            if let place = try? await CLGeocoder().reverseGeocodeLocation(loc).first {
+                settings.placeName = place.locality ?? place.administrativeArea ?? place.country
+            }
             self.finish(success: true, error: nil)
         }
     }

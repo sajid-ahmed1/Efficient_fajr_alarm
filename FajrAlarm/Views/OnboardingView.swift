@@ -1,63 +1,82 @@
 import SwiftUI
 import CoreMotion
 
+/// Watch first-run flow. If the iPhone app already asked the setup
+/// questions, the watch only asks for what must be allowed on the watch.
 struct OnboardingView: View {
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var engine: AlarmEngine
     @StateObject private var location = LocationService()
-    @State private var step = 0
+    @State private var index = 0
 
     private let pedometer = CMPedometer()
+
+    private enum Page {
+        case welcome, lightSleep, getUp, location, motion, heartRate, wakeTime, silent, done
+    }
+
+    private var pages: [Page] {
+        if settings.setUpOnPhone {
+            return [.welcome, .motion, .heartRate, .silent, .done]
+        }
+        return [.welcome, .lightSleep, .getUp, .location, .motion, .heartRate, .wakeTime, .silent, .done]
+    }
+
+    private var current: Page { pages[min(index, pages.count - 1)] }
+
+    private func next() { index = min(index + 1, pages.count - 1) }
 
     var body: some View {
         NavigationStack {
             Group {
-                switch step {
-                case 0:
+                switch current {
+                case .welcome:
                     page(icon: "moon.stars.fill",
                          title: "Rise for Fajr",
-                         text: "Wake up for Fajr, gently and on time.",
-                         button: "Start") { step += 1 }
-                case 1:
+                         text: settings.setUpOnPhone
+                            ? "You're set up from your iPhone. Just allow a few things on your watch."
+                            : "Wake up for Fajr, gently and on time.",
+                         button: "Start", action: next)
+                case .lightSleep:
                     page(icon: "waveform.path.ecg",
                          title: "Light sleep",
                          text: "In the last part of your wake window, your watch uses your movement and heart rate to catch light sleep, then taps your wrist.",
-                         button: "Next") { step += 1 }
-                case 2:
+                         button: "Next", action: next)
+                case .getUp:
                     page(icon: "figure.walk",
                          title: "Get up",
                          text: "There's no snooze and no stop button. Stand up and walk \(settings.stepsToDismiss) steps to turn it off.",
-                         button: "Next") { step += 1 }
-                case 3:
+                         button: "Next", action: next)
+                case .location:
                     page(icon: "location.fill",
                          title: "Location",
                          text: location.errorMessage ?? "Fajr times depend on where you are.",
                          button: location.isUpdating ? "Locating…" : (location.errorMessage == nil ? "Allow" : "Try again")) {
-                        location.requestLocation { ok in if ok { step += 1 } }
+                        location.requestLocation { ok in if ok { next() } }
                     }
-                case 4:
+                case .motion:
                     page(icon: "figure.walk.motion",
                          title: "Motion",
                          text: "Motion lets the watch sense light sleep and count your steps.",
-                         button: "Allow") { requestMotion() }
-                case 5:
+                         button: "Allow", action: requestMotion)
+                case .heartRate:
                     page(icon: "heart.fill",
                          title: "Heart rate",
                          text: "Your heart rate is lowest in deep sleep. Reading it helps pick a lighter moment to wake you.",
                          button: "Allow") {
                         Task {
                             await engine.heartRateMonitor.requestAuthorization()
-                            step += 1
+                            next()
                         }
                     }
-                case 6:
+                case .wakeTime:
                     wakeTimePage
-                case 7:
+                case .silent:
                     page(icon: "bell.slash.fill",
                          title: "Vibrate only",
                          text: "Turn on Silent Mode in Control Center so the alarm only vibrates.",
-                         button: "Next") { step += 1 }
-                default:
+                         button: "Next", action: next)
+                case .done:
                     page(icon: "bed.double.fill",
                          title: "All set",
                          text: "Wear your watch to bed with at least 30% battery.",
@@ -67,7 +86,7 @@ struct OnboardingView: View {
                     }
                 }
             }
-            .animation(.easeInOut, value: step)
+            .animation(.easeInOut, value: index)
         }
     }
 
@@ -87,15 +106,13 @@ struct OnboardingView: View {
                      : "\(settings.anchorMinutes) min after Fajr starts at the latest.")
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
-                Button("Next") { step += 1 }
+                Button("Next", action: next)
                     .buttonStyle(PopButtonStyle())
             }
         }
     }
 
-    private let pageCount = 9
-    private let iconColors: [Color] = [Theme.coral, Theme.violet, Theme.mint, Theme.coral,
-                                       Theme.violet, Theme.coral, Theme.mint, Theme.violet, Theme.coral]
+    private let iconColors: [Color] = [Theme.coral, Theme.violet, Theme.mint]
 
     private func page(icon: String, title: String, text: String, button: String, action: @escaping () -> Void) -> some View {
         ScrollView {
@@ -104,16 +121,17 @@ struct OnboardingView: View {
                     .font(.system(size: 28, weight: .bold))
                     .foregroundStyle(.black)
                     .frame(width: 58, height: 58)
-                    .background(iconColors[min(step, iconColors.count - 1)],
+                    .background(iconColors[index % iconColors.count],
                                 in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .rotationEffect(.degrees(step.isMultiple(of: 2) ? -6 : 6))
+                    .rotationEffect(.degrees(index.isMultiple(of: 2) ? -6 : 6))
                 Text(title)
                     .font(Theme.display(26))
+                    .multilineTextAlignment(.center)
                 Text(text)
                     .font(.footnote)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Theme.secondary)
-                PageDots(count: pageCount, current: step)
+                PageDots(count: pages.count, current: index)
                     .padding(.top, 2)
                 Button(button, action: action)
                     .buttonStyle(PopButtonStyle())
@@ -123,9 +141,9 @@ struct OnboardingView: View {
 
     /// Asking for recent step data shows the Motion & Fitness prompt.
     private func requestMotion() {
-        guard CMPedometer.isStepCountingAvailable() else { step += 1; return }
+        guard CMPedometer.isStepCountingAvailable() else { next(); return }
         pedometer.queryPedometerData(from: Date().addingTimeInterval(-3600), to: Date()) { _, _ in
-            DispatchQueue.main.async { step += 1 }
+            DispatchQueue.main.async { next() }
         }
     }
 }

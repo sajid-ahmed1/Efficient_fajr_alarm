@@ -18,6 +18,12 @@ struct FajrAlarmApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, WKApplicationDelegate {
+    func applicationDidFinishLaunching() {
+        // Settings changed on the iPhone arrive here.
+        SettingsSync.shared.onReceive = { AlarmEngine.shared.reschedule() }
+        SettingsSync.shared.activate()
+    }
+
     /// The system calls this when a scheduled smart alarm session starts,
     /// launching the app in the background if needed.
     func handle(_ extendedRuntimeSession: WKExtendedRuntimeSession) {

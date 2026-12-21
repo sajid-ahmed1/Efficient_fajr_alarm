@@ -13,7 +13,6 @@ struct AlarmPlan: Codable, Equatable {
         guard let lat = settings.latitude, let lon = settings.longitude else { return nil }
         let cal = Calendar.current
         let window = TimeInterval(min(settings.smartWindowMinutes, AppSettings.maxSmartWindow) * 60)
-        let offset = TimeInterval(settings.anchorMinutes * 60)
 
         for dayOffset in 0...2 {
             guard let day = cal.date(byAdding: .day, value: dayOffset, to: now),
@@ -21,18 +20,38 @@ struct AlarmPlan: Codable, Equatable {
                                                  fajrAngle: settings.method.fajrAngle)
             else { continue }
 
-            var deadline: Date
-            switch settings.anchor {
-            case .beforeSunrise: deadline = t.sunrise.addingTimeInterval(-offset)
-            case .afterFajr: deadline = t.fajr.addingTimeInterval(offset)
-            }
-            // Never ring before Fajr has begun or after sunrise.
-            deadline = min(max(deadline, t.fajr.addingTimeInterval(60)), t.sunrise.addingTimeInterval(-60))
+            let deadline = Self.deadline(for: t, anchor: settings.anchor, minutes: settings.anchorMinutes)
 
             let windowStart = max(t.fajr, deadline.addingTimeInterval(-window))
             if windowStart > now.addingTimeInterval(60) {
                 return AlarmPlan(fajr: t.fajr, sunrise: t.sunrise, windowStart: windowStart, deadline: deadline)
             }
+        }
+        return nil
+    }
+
+    /// The latest wake-up time for one morning. Never before Fajr has
+    /// begun or after sunrise.
+    static func deadline(for t: FajrTimes, anchor: WakeAnchor, minutes: Int) -> Date {
+        let offset = TimeInterval(minutes * 60)
+        let raw: Date
+        switch anchor {
+        case .beforeSunrise: raw = t.sunrise.addingTimeInterval(-offset)
+        case .afterFajr: raw = t.fajr.addingTimeInterval(offset)
+        }
+        return min(max(raw, t.fajr.addingTimeInterval(60)), t.sunrise.addingTimeInterval(-60))
+    }
+
+    /// The next Fajr that hasn't started yet (today's or tomorrow's).
+    static func nextFajr(after now: Date = Date(), settings: AppSettings,
+                         method: CalculationMethod? = nil) -> FajrTimes? {
+        guard let lat = settings.latitude, let lon = settings.longitude else { return nil }
+        let angle = (method ?? settings.method).fajrAngle
+        for dayOffset in 0...1 {
+            guard let day = Calendar.current.date(byAdding: .day, value: dayOffset, to: now),
+                  let t = PrayerCalculator.times(on: day, latitude: lat, longitude: lon, fajrAngle: angle)
+            else { continue }
+            if t.fajr > now { return t }
         }
         return nil
     }
