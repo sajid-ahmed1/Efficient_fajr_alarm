@@ -3,8 +3,10 @@ import CoreMotion
 
 /// Runs the night:
 /// 1. Schedules a smart alarm session to start at the beginning of the wake window.
-/// 2. During the window, watches wrist movement. Movement means light sleep
-///    (people barely move in deep sleep), so the alarm goes off then.
+/// 2. During the window, watches wrist movement and heart rate. Movement, or
+///    a raised heart rate with a little movement, means light sleep (in deep
+///    sleep you barely move and your heart rate is at its lowest), so the
+///    alarm goes off then.
 /// 3. If you stay still, the alarm goes off at the deadline anyway.
 /// 4. The alarm only stops after you've walked a set number of steps.
 @MainActor
@@ -22,6 +24,9 @@ final class AlarmEngine: NSObject, ObservableObject {
     @Published private(set) var plan: AlarmPlan?
     @Published private(set) var steps = 0
     @Published private(set) var lastError: String?
+    /// Latest and baseline heart rate while watching, for display.
+    @Published private(set) var heartRate: Int?
+    @Published private(set) var baselineHeartRate: Int?
 
     private var session: WKExtendedRuntimeSession?
     private let motion = CMMotionManager()
@@ -35,6 +40,9 @@ final class AlarmEngine: NSObject, ObservableObject {
     private let movementThreshold = 0.02
     /// Movement samples (at 10 per second) needed within one minute to call it light sleep.
     private let movementSamplesToWake = 15
+    /// Fewer movement samples are needed when heart rate is also raised.
+    private let movementSamplesWithHeartRate = 5
+    let heartRateMonitor = HeartRateMonitor()
 
     // Fallback step counter, used only if the pedometer is unavailable.
     private var fallbackSteps = 0
@@ -114,6 +122,14 @@ final class AlarmEngine: NSObject, ObservableObject {
         phase = .watching
         movementTimes = []
 
+        heartRateMonitor.onChange = { [weak self] in
+            guard let self else { return }
+            self.heartRate = self.heartRateMonitor.latest.map { Int($0.rounded()) }
+            self.baselineHeartRate = self.heartRateMonitor.baseline.map { Int($0.rounded()) }
+            self.evaluate()
+        }
+        heartRateMonitor.start(windowStart: plan?.windowStart ?? Date())
+
         if motion.isDeviceMotionAvailable {
             motion.deviceMotionUpdateInterval = 0.1
             motion.startDeviceMotionUpdates(to: .main) { [weak self] data, _ in
@@ -157,7 +173,9 @@ final class AlarmEngine: NSObject, ObservableObject {
             return
         }
         movementTimes.removeAll { now.timeIntervalSince($0) > 60 }
-        if movementTimes.count >= movementSamplesToWake {
+        let moves = movementTimes.count
+        if moves >= movementSamplesToWake
+            || (heartRateMonitor.isElevated && moves >= movementSamplesWithHeartRate) {
             ring()
         }
     }
@@ -169,6 +187,8 @@ final class AlarmEngine: NSObject, ObservableObject {
         phase = .ringing
         checkTimer?.invalidate()
         checkTimer = nil
+        heartRateMonitor.stop()
+        heartRateMonitor.onChange = nil
         steps = 0
         fallbackSteps = 0
 
@@ -240,6 +260,10 @@ final class AlarmEngine: NSObject, ObservableObject {
     private func stopSensors() {
         motion.stopDeviceMotionUpdates()
         pedometer.stopUpdates()
+        heartRateMonitor.stop()
+        heartRateMonitor.onChange = nil
+        heartRate = nil
+        baselineHeartRate = nil
         checkTimer?.invalidate()
         checkTimer = nil
     }

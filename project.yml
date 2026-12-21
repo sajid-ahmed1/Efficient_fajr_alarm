@@ -25,7 +25,12 @@ targets:
         WKBackgroundModes:
           - alarm
         NSLocationWhenInUseUsageDescription: "Your location is used to calculate today's Fajr and sunrise times."
+        NSHealthShareUsageDescription: "Heart rate helps tell when you're in light sleep, so you wake up feeling fresher."
         NSMotionUsageDescription: "Motion is used to sense light sleep and to count the steps that turn the alarm off."
+    entitlements:
+      path: FajrAlarm/FajrAlarm.entitlements
+      properties:
+        com.apple.developer.healthkit: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.fajralarm

@@ -45,6 +45,12 @@ struct HomeView: View {
                     Text("Alarm by \(plan.deadline.formatted(date: .omitted, time: .shortened))")
                         .font(.footnote)
                 }
+                if let bpm = engine.heartRate {
+                    Label(engine.baselineHeartRate.map { "\(bpm) bpm · usual \($0)" } ?? "\(bpm) bpm",
+                          systemImage: "heart.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
         } else if let plan = engine.plan, settings.alarmEnabled {
             VStack(alignment: .leading, spacing: 4) {

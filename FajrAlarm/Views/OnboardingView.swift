@@ -21,7 +21,7 @@ struct OnboardingView: View {
                 case 1:
                     page(icon: "waveform.path.ecg",
                          title: "Light sleep",
-                         text: "In the last part of your wake window, your watch waits until you're sleeping lightly, then taps your wrist.",
+                         text: "In the last part of your wake window, your watch uses your movement and heart rate to catch light sleep, then taps your wrist.",
                          button: "Next") { step += 1 }
                 case 2:
                     page(icon: "figure.walk",
@@ -41,8 +41,18 @@ struct OnboardingView: View {
                          text: "Motion lets the watch sense light sleep and count your steps.",
                          button: "Allow") { requestMotion() }
                 case 5:
-                    wakeTimePage
+                    page(icon: "heart.fill",
+                         title: "Heart rate",
+                         text: "Your heart rate is lowest in deep sleep. Reading it helps pick a lighter moment to wake you.",
+                         button: "Allow") {
+                        Task {
+                            await engine.heartRateMonitor.requestAuthorization()
+                            step += 1
+                        }
+                    }
                 case 6:
+                    wakeTimePage
+                case 7:
                     page(icon: "bell.slash.fill",
                          title: "Vibrate only",
                          text: "Turn on Silent Mode in Control Center so the alarm only vibrates.",
