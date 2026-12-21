@@ -34,7 +34,7 @@ struct HomeView: View {
                 }
             }
             .navigationTitle {
-                Text("Fajr").font(Theme.display(18)).foregroundStyle(Theme.coral)
+                Text("Rise for Fajr").font(Theme.display(16)).foregroundStyle(Theme.coral).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
     }

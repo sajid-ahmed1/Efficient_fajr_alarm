@@ -15,7 +15,7 @@ struct OnboardingView: View {
                 switch step {
                 case 0:
                     page(icon: "moon.stars.fill",
-                         title: "Fajr",
+                         title: "Rise for Fajr",
                          text: "Wake up for Fajr, gently and on time.",
                          button: "Start") { step += 1 }
                 case 1:

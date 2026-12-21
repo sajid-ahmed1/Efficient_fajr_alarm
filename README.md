@@ -1,4 +1,4 @@
-# Fajr Alarm (Apple Watch)
+# Rise for Fajr (Apple Watch)
 
 A watch-only SwiftUI app that wakes you for Fajr with a vibration, during light sleep, and only stops once you've got up and walked.
 

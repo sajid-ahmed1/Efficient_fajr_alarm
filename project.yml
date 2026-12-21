@@ -17,7 +17,7 @@ targets:
     info:
       path: FajrAlarm/Info.plist
       properties:
-        CFBundleDisplayName: Fajr
+        CFBundleDisplayName: Rise for Fajr
         WKApplication: true
         WKWatchOnly: true
         # "Smart alarm" background mode: lets the app run a
