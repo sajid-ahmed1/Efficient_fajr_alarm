@@ -9,19 +9,37 @@ struct PhoneOnboardingView: View {
     @State private var step = 0
     @State private var showCustomTime = false
 
-    private let stepCount = 8
+    @State private var showCustomNights = false
+
+    private enum Page {
+        case welcome, whyLightSleep, whereAreYou, whichMethod, latestTime, howEarly, howManySteps
+        case tahajjud, whichThird, whenInThird, whichNights, backup
+        case yourWatch
+    }
+
+    /// Saying yes to Tahajjud adds its questions.
+    private var pages: [Page] {
+        [.welcome, .whyLightSleep, .whereAreYou, .whichMethod, .latestTime, .howEarly, .howManySteps, .tahajjud]
+            + (settings.tahajjud.enabled ? [.whichThird, .whenInThird, .whichNights, .backup] : [])
+            + [.yourWatch]
+    }
 
     var body: some View {
         Group {
-            switch step {
-            case 0: welcome
-            case 1: whyLightSleep
-            case 2: whereAreYou
-            case 3: whichMethod
-            case 4: latestTime
-            case 5: howEarly
-            case 6: howManySteps
-            default: yourWatch
+            switch pages[min(step, pages.count - 1)] {
+            case .welcome: welcome
+            case .whyLightSleep: whyLightSleep
+            case .whereAreYou: whereAreYou
+            case .whichMethod: whichMethod
+            case .latestTime: latestTime
+            case .howEarly: howEarly
+            case .howManySteps: howManySteps
+            case .tahajjud: wakeForTahajjud
+            case .whichThird: whichThird
+            case .whenInThird: whenInThird
+            case .whichNights: whichNights
+            case .backup: fajrBackup
+            case .yourWatch: yourWatch
             }
         }
         .id(step)
@@ -35,7 +53,7 @@ struct PhoneOnboardingView: View {
 
     private var times: FajrTimes? { AlarmPlan.nextFajr(settings: settings) }
 
-    // MARK: 0. Welcome
+    // MARK: Welcome
 
     private var welcome: some View {
         VStack(spacing: 0) {
@@ -74,10 +92,10 @@ struct PhoneOnboardingView: View {
         .background(Color.black.ignoresSafeArea())
     }
 
-    // MARK: 1. Why light sleep
+    // MARK: Why light sleep
 
     private var whyLightSleep: some View {
-        QuestionPage(step: 1, stepCount: stepCount,
+        QuestionPage(step: step, stepCount: pages.count,
                      title: "Why wake in light sleep?",
                      subtitle: "Through the night your sleep goes up and down, from light to deep and back, about every 90 minutes.",
                      button: "Got it", onBack: back, action: next) {
@@ -114,10 +132,10 @@ struct PhoneOnboardingView: View {
         .padding(.vertical, 2)
     }
 
-    // MARK: 2. Location
+    // MARK: Location
 
     private var whereAreYou: some View {
-        QuestionPage(step: 2, stepCount: stepCount,
+        QuestionPage(step: step, stepCount: pages.count,
                      title: "Where are you?",
                      subtitle: "Fajr time depends on where you live. Your location stays on your devices.",
                      button: settings.hasLocation ? "Continue" : (location.isUpdating ? "Finding you…" : "Use my location"),
@@ -141,10 +159,10 @@ struct PhoneOnboardingView: View {
         }
     }
 
-    // MARK: 3. Method
+    // MARK: Method
 
     private var whichMethod: some View {
-        QuestionPage(step: 3, stepCount: stepCount,
+        QuestionPage(step: step, stepCount: pages.count,
                      title: "Which Fajr time do you follow?",
                      subtitle: "Ask your local mosque if you're not sure. Most people use Muslim World League.",
                      button: "Continue", onBack: back, action: next) {
@@ -159,7 +177,7 @@ struct PhoneOnboardingView: View {
         }
     }
 
-    // MARK: 4. Latest wake-up time
+    // MARK: Latest wake-up time
 
     private struct TimeOption: Identifiable {
         let title: String
@@ -180,7 +198,7 @@ struct PhoneOnboardingView: View {
     }
 
     private var latestTime: some View {
-        QuestionPage(step: 4, stepCount: stepCount,
+        QuestionPage(step: step, stepCount: pages.count,
                      title: "What's the latest you want to be woken?",
                      subtitle: "We'll never wake you later than this.",
                      button: "Continue", onBack: back, action: next) {
@@ -217,10 +235,10 @@ struct PhoneOnboardingView: View {
         }
     }
 
-    // MARK: 5. Smart window
+    // MARK: Smart window
 
     private var howEarly: some View {
-        QuestionPage(step: 5, stepCount: stepCount,
+        QuestionPage(step: step, stepCount: pages.count,
                      title: "How early can we wake you?",
                      subtitle: "If you're in light sleep before your latest time, we'll wake you then. You'll feel fresher.",
                      button: "Continue", onBack: back, action: next) {
@@ -242,10 +260,10 @@ struct PhoneOnboardingView: View {
         return "\(timeString(start))–\(timeString(end))"
     }
 
-    // MARK: 6. Steps
+    // MARK: Steps
 
     private var howManySteps: some View {
-        QuestionPage(step: 6, stepCount: stepCount,
+        QuestionPage(step: step, stepCount: pages.count,
                      title: "How many steps to turn it off?",
                      subtitle: "There's no snooze. The alarm stops when you stand up and walk.",
                      button: "Continue", onBack: back, action: next) {
@@ -258,10 +276,151 @@ struct PhoneOnboardingView: View {
         }
     }
 
-    // MARK: 7. Watch
+    // MARK: Tahajjud
+
+    private var night: Night? { AlarmPlan.nextNight(settings: settings) }
+
+    /// The latest wake-up time if `change` were chosen.
+    private func tahajjudTime(_ change: (inout TahajjudSettings) -> Void) -> String? {
+        var t = settings.tahajjud
+        change(&t)
+        return night.map { timeString($0.wakeWindow(for: t, windowMinutes: settings.smartWindowMinutes).deadline) }
+    }
+
+    private var wakeForTahajjud: some View {
+        QuestionPage(step: step, stepCount: pages.count,
+                     title: "Do you want to wake for Tahajjud too?",
+                     subtitle: "A gentler alarm earlier in the night. Your Fajr alarm stays on.",
+                     button: "Continue", onBack: back, action: next) {
+            ChoiceCard(title: "Yes", detail: "Choose when, and on which nights",
+                       isSelected: settings.tahajjud.enabled) {
+                settings.tahajjud.enabled = true
+            }
+            ChoiceCard(title: "No, just Fajr", detail: "You can add it later",
+                       isSelected: !settings.tahajjud.enabled) {
+                settings.tahajjud.enabled = false
+            }
+        }
+    }
+
+    private var whichThird: some View {
+        QuestionPage(step: step, stepCount: pages.count,
+                     title: "Which part of the night?",
+                     subtitle: "The night runs from Maghrib to Fajr. The last third is the most rewarding.",
+                     button: "Continue", onBack: back, action: next) {
+            ForEach([NightThird.last, .middle]) { third in
+                ChoiceCard(title: third.name,
+                           detail: third == .last ? "Recommended" : nil,
+                           trailing: night.map {
+                               "\(timeString($0.start(of: third)))–\(timeString(third == .last ? $0.fajr : $0.start(of: .last)))"
+                           },
+                           isSelected: settings.tahajjud.third == third) {
+                    settings.tahajjud.third = third
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("“Our Lord descends every night to the lowest heaven when the last third of the night remains…”")
+                    .font(.system(size: 16, weight: .medium))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Bukhari 1145, Muslim 758")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.secondary)
+            }
+            .padding(.top, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var whenInThird: some View {
+        QuestionPage(step: step, stepCount: pages.count,
+                     title: "When should we wake you?",
+                     subtitle: "Up by this time at the latest. We'll look for light sleep just before it.",
+                     button: "Continue", onBack: back, action: next) {
+            ForEach([ThirdMoment.nearEnd, .middle, .start]) { moment in
+                ChoiceCard(title: momentTitle(moment), detail: momentDetail(moment),
+                           trailing: tahajjudTime { $0.moment = moment },
+                           isSelected: settings.tahajjud.moment == moment) {
+                    settings.tahajjud.moment = moment
+                }
+            }
+            if settings.tahajjud.moment == .nearEnd {
+                Stepper(value: $settings.tahajjud.minutesBeforeEnd, in: 20...120, step: 5) {
+                    Text("\(settings.tahajjud.minutesBeforeEnd) min before \(settings.tahajjud.third == .last ? "Fajr" : "it ends")")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+                .padding(16)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }
+        }
+    }
+
+    private func momentTitle(_ moment: ThirdMoment) -> String {
+        switch moment {
+        case .nearEnd: return settings.tahajjud.third == .last ? "Close to Fajr" : "Near the end"
+        case .middle: return "Middle"
+        case .start: return "At the start"
+        }
+    }
+
+    private func momentDetail(_ moment: ThirdMoment) -> String {
+        switch moment {
+        case .nearEnd: return settings.tahajjud.third == .last ? "Most sleep, then pray until Fajr" : "Before the last third begins"
+        case .middle: return "Time to pray, and a short rest"
+        case .start: return "Pray, then sleep again before Fajr"
+        }
+    }
+
+    private var whichNights: some View {
+        let nights = settings.tahajjud.nights
+        let isPreset = nights == TahajjudSettings.everyNight || nights == TahajjudSettings.weekendNights
+        let isCustom = showCustomNights || !isPreset
+        return QuestionPage(step: step, stepCount: pages.count,
+                            title: "Which nights?",
+                            subtitle: "A few nights you can keep up beats every night for a week.",
+                            button: "Continue", onBack: back, action: next) {
+            ChoiceCard(title: "Every night", isSelected: !isCustom && nights == TahajjudSettings.everyNight) {
+                showCustomNights = false
+                settings.tahajjud.nights = TahajjudSettings.everyNight
+            }
+            ChoiceCard(title: "Friday and Saturday nights",
+                       isSelected: !isCustom && nights == TahajjudSettings.weekendNights) {
+                showCustomNights = false
+                settings.tahajjud.nights = TahajjudSettings.weekendNights
+            }
+            ChoiceCard(title: "Choose my own", isSelected: isCustom) { showCustomNights = true }
+            if isCustom {
+                NightPicker(nights: $settings.tahajjud.nights)
+                    .padding(16)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }
+        }
+    }
+
+    private var fajrBackup: some View {
+        QuestionPage(step: step, stepCount: pages.count,
+                     title: "Add a backup for Fajr?",
+                     subtitle: "Your watch can only set its Fajr alarm after the Tahajjud one ends. If you sleep through Tahajjud, your iPhone can still wake you.",
+                     button: "Continue", onBack: back) {
+            Task {
+                if settings.tahajjud.phoneBackup { await PhoneFajrBackup.shared.requestPermission() }
+                next()
+            }
+        } content: {
+            ChoiceCard(title: "Yes, use my iPhone",
+                       detail: "Recommended. Rings 5 min after your latest Fajr time, unless you're already up",
+                       isSelected: settings.tahajjud.phoneBackup) {
+                settings.tahajjud.phoneBackup = true
+            }
+            ChoiceCard(title: "No, only my watch", isSelected: !settings.tahajjud.phoneBackup) {
+                settings.tahajjud.phoneBackup = false
+            }
+        }
+    }
+
+    // MARK: Watch
 
     private var yourWatch: some View {
-        QuestionPage(step: 7, stepCount: stepCount,
+        QuestionPage(step: step, stepCount: pages.count,
                      title: "Last step: your watch",
                      subtitle: "Your answers are already on your watch. Do these once:",
                      button: "Finish", onBack: back) {

@@ -10,7 +10,7 @@ struct RingingView: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Text("Time for Fajr")
+            Text("Time for \(engine.kind.name)")
                 .font(Theme.display(20))
 
             ZStack {
@@ -23,14 +23,14 @@ struct RingingView: View {
                     .animation(.spring, value: progress)
                 VStack(spacing: 0) {
                     Text("\(engine.steps)")
-                        .font(Theme.display(44))
+                        .font(Theme.display(engine.kind == .tahajjud ? 30 : 44))
                         .contentTransition(.numericText())
                     Text("of \(settings.stepsToDismiss) steps")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                 }
             }
-            .frame(width: 120, height: 120)
+            .frame(width: engine.kind == .tahajjud ? 88 : 120, height: engine.kind == .tahajjud ? 88 : 120)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(engine.steps) of \(settings.stepsToDismiss) steps walked")
 
@@ -40,6 +40,11 @@ struct RingingView: View {
                 .labelStyle(PopLabelStyle(iconColor: engine.isStanding ? Theme.mint : Theme.coral))
                 .contentTransition(.opacity)
                 .animation(.easeInOut, value: engine.isStanding)
+
+            if engine.kind == .tahajjud {
+                Button("Not tonight") { engine.endTahajjud() }
+                    .buttonStyle(PopButtonStyle(color: Theme.violet, height: 34, fontSize: 14))
+            }
         }
     }
 }

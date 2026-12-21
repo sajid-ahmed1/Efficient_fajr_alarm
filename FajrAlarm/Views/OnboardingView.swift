@@ -12,14 +12,16 @@ struct OnboardingView: View {
     private let pedometer = CMPedometer()
 
     private enum Page {
-        case welcome, lightSleep, getUp, location, motion, heartRate, wakeTime, silent, done
+        case welcome, lightSleep, getUp, location, motion, heartRate, wakeTime, tahajjud, backup, silent, done
     }
 
     private var pages: [Page] {
+        let backup: [Page] = settings.tahajjud.enabled ? [.backup] : []
         if settings.setUpOnPhone {
-            return [.welcome, .motion, .heartRate, .silent, .done]
+            return [.welcome, .motion, .heartRate] + backup + [.silent, .done]
         }
-        return [.welcome, .lightSleep, .getUp, .location, .motion, .heartRate, .wakeTime, .silent, .done]
+        return [.welcome, .lightSleep, .getUp, .location, .motion, .heartRate, .wakeTime, .tahajjud]
+            + backup + [.silent, .done]
     }
 
     private var current: Page { pages[min(index, pages.count - 1)] }
@@ -71,6 +73,18 @@ struct OnboardingView: View {
                     }
                 case .wakeTime:
                     wakeTimePage
+                case .tahajjud:
+                    tahajjudPage
+                case .backup:
+                    page(icon: "bell.badge.fill",
+                         title: "Fajr backup",
+                         text: "If you sleep through Tahajjud, notifications still remind you at Fajr.",
+                         button: "Allow") {
+                        Task {
+                            await FajrBackup.requestPermission()
+                            next()
+                        }
+                    }
                 case .silent:
                     page(icon: "bell.slash.fill",
                          title: "Vibrate only",
@@ -108,6 +122,29 @@ struct OnboardingView: View {
                     .foregroundStyle(Theme.secondary)
                 Button("Next", action: next)
                     .buttonStyle(PopButtonStyle())
+            }
+        }
+    }
+
+    private var tahajjudPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Tahajjud too?")
+                    .font(Theme.display(20))
+                    .foregroundStyle(Theme.coral)
+                Text("A gentle alarm in the last third of the night, \(settings.tahajjud.minutesBeforeEnd) min before Fajr. Change it in Settings.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                Button("Yes") {
+                    settings.tahajjud.enabled = true
+                    next()
+                }
+                .buttonStyle(PopButtonStyle())
+                Button("No, just Fajr") {
+                    settings.tahajjud.enabled = false
+                    next()
+                }
+                .buttonStyle(PopButtonStyle(color: Theme.secondary))
             }
         }
     }

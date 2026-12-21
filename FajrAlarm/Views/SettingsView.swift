@@ -27,6 +27,27 @@ struct SettingsView: View {
                 Stepper("\(settings.stepsToDismiss) steps", value: $settings.stepsToDismiss, in: 10...60, step: 5)
             }
 
+            Section {
+                Toggle("Tahajjud", isOn: $settings.tahajjud.enabled)
+                    .tint(Theme.mint)
+                if settings.tahajjud.enabled {
+                    Picker("Part", selection: $settings.tahajjud.third) {
+                        ForEach([NightThird.last, .middle]) { Text($0.name).tag($0) }
+                    }
+                    Picker("Wake me", selection: $settings.tahajjud.moment) {
+                        Text("Near the end").tag(ThirdMoment.nearEnd)
+                        Text("Middle").tag(ThirdMoment.middle)
+                        Text("At the start").tag(ThirdMoment.start)
+                    }
+                    if settings.tahajjud.moment == .nearEnd {
+                        Stepper("\(settings.tahajjud.minutesBeforeEnd) min before end",
+                                value: $settings.tahajjud.minutesBeforeEnd, in: 20...120, step: 5)
+                    }
+                }
+            } footer: {
+                if settings.tahajjud.enabled { Text("Choose which nights on your iPhone.") }
+            }
+
             Section("Fajr calculation") {
                 Picker("Method", selection: $settings.method) {
                     ForEach(CalculationMethod.allCases) { Text($0.name).tag($0) }
@@ -53,5 +74,9 @@ struct SettingsView: View {
         .onChange(of: settings.anchorMinutes) { engine.reschedule() }
         .onChange(of: settings.smartWindowMinutes) { engine.reschedule() }
         .onChange(of: settings.method) { engine.reschedule() }
+        .onChange(of: settings.tahajjud) { engine.reschedule() }
+        .onChange(of: settings.tahajjud.enabled) { _, isOn in
+            if isOn { Task { await FajrBackup.requestPermission() } }
+        }
     }
 }

@@ -34,6 +34,7 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         NSLocationWhenInUseUsageDescription: "Your location is used to work out Fajr and sunrise times. It stays on your devices."
+        NSAlarmKitUsageDescription: "Sets a backup Fajr alarm on your iPhone for mornings after Tahajjud."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.sajidahmed.riseforfajr

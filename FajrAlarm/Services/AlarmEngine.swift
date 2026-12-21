@@ -10,6 +10,12 @@ import CoreMotion
 /// 3. If you stay still, the alarm goes off at the deadline anyway.
 /// 4. The alarm only stops after you've walked a set number of steps, and
 ///    steps only count once the altimeter shows you've stood up.
+///
+/// Tahajjud nights have two alarms. watchOS allows one scheduled session at a
+/// time, so Fajr is scheduled when the Tahajjud alarm ends. That only works
+/// while the app is on screen, so FajrBackup covers Fajr if it can't be.
+/// Tahajjud is gentler: slower taps, a "Not tonight" button, and it gives up
+/// after a few minutes.
 @MainActor
 final class AlarmEngine: NSObject, ObservableObject {
     static let shared = AlarmEngine()
@@ -37,6 +43,12 @@ final class AlarmEngine: NSObject, ObservableObject {
     private let pedometer = CMPedometer()
     private var checkTimer: Timer?
     private var hapticTimer: Timer?
+    /// Ends a Tahajjud alarm nobody answered.
+    private var giveUpTimer: Timer?
+    private var ringingSince: Date?
+    private var isTest = false
+
+    var kind: AlarmKind { plan?.kind ?? .fajr }
 
     // Light-sleep detection
     private var movementTimes: [Date] = []
@@ -61,6 +73,13 @@ final class AlarmEngine: NSObject, ObservableObject {
 
     /// Schedules the next night's session. Safe to call often.
     func reschedule() {
+        // The app may have been asleep when an unanswered Tahajjud alarm
+        // should have ended.
+        if phase == .ringing, kind == .tahajjud, let since = ringingSince,
+           Date().timeIntervalSince(since) > TahajjudSettings.ringLimit {
+            endTahajjud()
+            return
+        }
         guard phase != .watching, phase != .ringing else { return }
 
         // The system may have launched us for a session that is about to be
@@ -76,10 +95,19 @@ final class AlarmEngine: NSObject, ObservableObject {
         guard settings.hasOnboarded, settings.alarmEnabled,
               let next = AlarmPlan.next(settings: settings) else {
             cancelScheduled()
+            FajrBackup.clear()
             return
         }
 
+        FajrBackup.update(settings: settings)
+
         if phase == .scheduled, session != nil, plan == next { return }
+
+        // watchOS only schedules sessions while the app is on screen. If
+        // settings arrive from the iPhone in the background, keep the alarm
+        // we have; this runs again when the app is next opened.
+        if phase == .scheduled, session != nil,
+           WKApplication.shared().applicationState != .active { return }
 
         // Only one session can be scheduled at a time. Scheduling a new one
         // replaces any left over from a previous launch.
@@ -115,6 +143,7 @@ final class AlarmEngine: NSObject, ObservableObject {
     func startTest() {
         guard phase != .watching, phase != .ringing else { return }
         session?.invalidate()
+        isTest = true
         let now = Date()
         plan = AlarmPlan(fajr: now, sunrise: now.addingTimeInterval(3600),
                          windowStart: now, deadline: now.addingTimeInterval(10))
@@ -194,6 +223,15 @@ final class AlarmEngine: NSObject, ObservableObject {
     private func ring() {
         guard phase != .ringing else { return }
         phase = .ringing
+        ringingSince = Date()
+        if kind == .fajr {
+            FajrBackup.clear()
+        } else {
+            giveUpTimer?.invalidate()
+            giveUpTimer = Timer.scheduledTimer(withTimeInterval: TahajjudSettings.ringLimit, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated { self?.endTahajjud() }
+            }
+        }
         checkTimer?.invalidate()
         checkTimer = nil
         heartRateMonitor.stop()
@@ -203,18 +241,24 @@ final class AlarmEngine: NSObject, ObservableObject {
         lastRawSteps = 0
         startStandingCheck()
 
-        if let session, session.state == .running {
+        // The system ignores notifyUser for sessions that weren't scheduled
+        // ahead, so the test uses the app's own taps.
+        if !isTest, let session, session.state == .running {
+            let interval = hapticInterval
             // Repeats until the session is invalidated. Haptics only make
             // a sound if the watch isn't in Silent Mode.
             session.notifyUser(hapticType: .notification) { next in
                 next.pointee = .notification
-                return 1.5
+                return interval
             }
         } else {
             startForegroundHaptics()
         }
         startStepCounting()
     }
+
+    /// Tahajjud taps more slowly.
+    private var hapticInterval: TimeInterval { kind == .tahajjud ? 4 : 1.5 }
 
     private func startStepCounting() {
         let usePedometer = CMPedometer.isStepCountingAvailable()
@@ -258,12 +302,30 @@ final class AlarmEngine: NSObject, ObservableObject {
         }
     }
 
-    /// The only way the alarm stops: enough steps walked.
+    /// "Not tonight", or nobody answered. Fajr is scheduled next.
+    func endTahajjud() {
+        guard phase == .ringing, kind == .tahajjud else { return }
+        finish()
+    }
+
+    /// The only way the Fajr alarm stops: enough steps walked.
     private func dismiss() {
+        WKInterfaceDevice.current().play(.success)
+        if !isTest, let plan, plan.kind == .fajr {
+            SettingsSync.shared.sendFajrDone(sunrise: plan.sunrise)
+        }
+        finish()
+    }
+
+    /// Clears the finished alarm and schedules the next one.
+    private func finish() {
         stopSensors()
+        giveUpTimer?.invalidate()
+        giveUpTimer = nil
+        ringingSince = nil
+        isTest = false
         hapticTimer?.invalidate()
         hapticTimer = nil
-        WKInterfaceDevice.current().play(.success)
 
         let finished = session
         session = nil
@@ -277,7 +339,7 @@ final class AlarmEngine: NSObject, ObservableObject {
     /// Backup if the session has ended: keep vibrating while the app is on screen.
     private func startForegroundHaptics() {
         hapticTimer?.invalidate()
-        hapticTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
+        hapticTimer = Timer.scheduledTimer(withTimeInterval: hapticInterval, repeats: true) { _ in
             WKInterfaceDevice.current().play(.notification)
         }
     }
@@ -310,6 +372,9 @@ final class AlarmEngine: NSObject, ObservableObject {
         }
 
         switch phase {
+        case .ringing where kind == .tahajjud:
+            // Stopped from the system alert, or out of time.
+            endTahajjud()
         case .ringing:
             // watchOS ended the session before you walked. Keep the alarm
             // up; it vibrates whenever the app is on screen.
@@ -317,7 +382,8 @@ final class AlarmEngine: NSObject, ObservableObject {
         case .watching:
             ring()
         case .scheduled where reason == .error:
-            // Don't retry in a loop; the home screen shows the error.
+            // Don't retry in a loop. Opening the app tries again, and the
+            // home screen shows the error.
             phase = .idle
         default:
             phase = .idle

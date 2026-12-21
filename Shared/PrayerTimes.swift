@@ -3,6 +3,8 @@ import Foundation
 struct FajrTimes {
     let fajr: Date
     let sunrise: Date
+    /// That evening's sunset, when Maghrib begins.
+    let sunset: Date
 }
 
 /// Fajr and sunrise from the sun's position. No network or library needed.
@@ -43,13 +45,15 @@ enum PrayerCalculator {
         // Hours are in local solar time; convert to UTC.
         let fajrUTC = fajrHour - longitude / 15
         let sunriseUTC = sunriseHour - longitude / 15
+        let sunsetUTC = sunsetHour - longitude / 15
 
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(identifier: "UTC")!
         guard let midnightUTC = utc.date(from: DateComponents(year: y, month: m, day: d)) else { return nil }
 
         return FajrTimes(fajr: midnightUTC.addingTimeInterval(fajrUTC * 3600),
-                         sunrise: midnightUTC.addingTimeInterval(sunriseUTC * 3600))
+                         sunrise: midnightUTC.addingTimeInterval(sunriseUTC * 3600),
+                         sunset: midnightUTC.addingTimeInterval(sunsetUTC * 3600))
     }
 
     // MARK: - Astronomy

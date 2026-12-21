@@ -50,7 +50,7 @@ struct HomeView: View {
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Theme.violet)
                 if let plan = engine.plan {
-                    Text("Alarm by \(time(plan.deadline))")
+                    Text("\(plan.kind.name) by \(time(plan.deadline))")
                         .font(Theme.display(22))
                 }
                 if let bpm = engine.heartRate {
@@ -68,7 +68,7 @@ struct HomeView: View {
             }
         } else if let plan = engine.plan, settings.alarmEnabled {
             VStack(alignment: .leading, spacing: 2) {
-                Text(dayLabel(plan.windowStart))
+                Text("\(plan.kind.name) · \(dayLabel(plan.windowStart))")
                     .font(.system(size: 12, weight: .semibold))
                 Text("\(time(plan.windowStart))–\(time(plan.deadline))")
                     .font(Theme.display(26))
@@ -76,6 +76,10 @@ struct HomeView: View {
                     .lineLimit(1)
                 Text("Fajr \(time(plan.fajr)) · Sunrise \(time(plan.sunrise))")
                     .font(.system(size: 12, weight: .medium))
+                if plan.kind == .tahajjud, let fajr = AlarmPlan.nextFajrAlarm(settings: settings) {
+                    Text("Then Fajr by \(time(fajr.deadline))")
+                        .font(.system(size: 12, weight: .bold))
+                }
             }
             .foregroundStyle(.black)
             .padding(.horizontal, 14)

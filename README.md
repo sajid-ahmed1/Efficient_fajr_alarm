@@ -20,6 +20,17 @@ A SwiftUI app that wakes you for Fajr with a vibration, during light sleep, and 
 4. **Vibration**: `notifyUser(hapticType:repeatHandler:)` taps every 1.5 s. Turn on Silent Mode so it's vibration only.
 5. **Stopping it**: there's no stop or snooze button. The alarm ends after you walk a set number of steps (15 by default), counted by `CMPedometer`. Steps only count while the barometric altimeter (`CMAltimeter`) shows your wrist at least 0.4 m above where it was lying, so swinging your arm while sitting up in bed doesn't work. Going more than 1.5 m below (downstairs) counts as up too. Without an altimeter or permission, all steps count.
 
+## Tahajjud (optional)
+
+Setup asks whether you want to wake for Tahajjud too, then which third of the night (last or middle), when in it, and on which nights. The night runs from sunset to Fajr.
+
+- It uses the same light-sleep window, before the time you chose, and never rings later than 20 minutes before Fajr.
+- It taps more slowly, has a **Not tonight** button, and gives up after 5 minutes.
+- watchOS allows one scheduled smart alarm at a time, and only lets the app schedule one while it's on screen. So the Fajr alarm is scheduled when the Tahajjud one ends. If you sleep through Tahajjud, that can fail, so two backups are set in advance:
+  - **iPhone** (`PhoneFajrBackup`): rings 5 minutes after your latest Fajr time. A real alarm on iOS 26 and later; ordinary notifications before that. Cancelled when you walk off the watch alarm.
+  - **Watch** (`FajrBackup`): notifications each minute for 5 minutes after your latest Fajr time. Cancelled when the Fajr alarm rings.
+- After changing settings on the iPhone, open the watch app once so it can set the new alarm.
+
 ## Build
 
 Requires Xcode 15+ and watchOS 10+.
@@ -30,7 +41,7 @@ xcodegen          # creates RiseForFajr.xcodeproj from project.yml
 open RiseForFajr.xcodeproj
 ```
 
-Set your Team on both targets and change the bundle IDs (the watch ID must start with the iPhone ID). Run the `RiseForFajr` scheme on your iPhone with a paired watch. Smart alarm sessions, motion and the pedometer don't work properly in the simulator.
+To build under another account, change the Team and bundle IDs in `project.yml` (the watch ID must start with the iPhone ID). Run the `RiseForFajr` scheme on your iPhone with a paired watch. Smart alarm sessions, motion and the pedometer don't work properly in the simulator.
 
 Without XcodeGen: create a new **iOS App with Watch App** project, add `RiseForFajrPhone/` + `Shared/` to the iOS target and `FajrAlarm/` + `Shared/` to the watch target, add **Background Modes › Smart alarm** and **HealthKit** to the watch target, and copy the usage descriptions from `project.yml`.
 

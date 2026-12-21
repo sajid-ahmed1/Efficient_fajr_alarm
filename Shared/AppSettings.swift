@@ -61,7 +61,7 @@ enum WakeAnchor: String, CaseIterable, Identifiable, Codable {
 }
 
 /// The settings that sync between iPhone and Apple Watch.
-struct SyncedSettings: Codable {
+struct SyncedSettings: Codable, Equatable {
     var alarmEnabled: Bool
     var method: CalculationMethod
     var anchor: WakeAnchor
@@ -72,6 +72,8 @@ struct SyncedSettings: Codable {
     var longitude: Double?
     var placeName: String?
     var setUpOnPhone: Bool
+    /// Missing when the other device has an older version of the app.
+    var tahajjud: TahajjudSettings?
     var modified: Date
 }
 
@@ -101,6 +103,11 @@ final class AppSettings: ObservableObject {
     /// The questions were answered in the iPhone app.
     @Published var setUpOnPhone: Bool { didSet { save(setUpOnPhone, Keys.setUpOnPhone) } }
 
+    /// The optional second alarm, earlier in the night.
+    @Published var tahajjud: TahajjudSettings {
+        didSet { save(try? JSONEncoder().encode(tahajjud), Keys.tahajjud) }
+    }
+
     /// When a synced setting last changed on this device, or the time of
     /// the newer copy received from the other device.
     private(set) var lastModified: Date
@@ -126,6 +133,8 @@ final class AppSettings: ObservableObject {
         longitude = defaults.object(forKey: Keys.longitude) as? Double
         placeName = defaults.string(forKey: Keys.placeName)
         setUpOnPhone = defaults.bool(forKey: Keys.setUpOnPhone)
+        tahajjud = defaults.data(forKey: Keys.tahajjud)
+            .flatMap { try? JSONDecoder().decode(TahajjudSettings.self, from: $0) } ?? TahajjudSettings()
         lastModified = defaults.object(forKey: Keys.modified) as? Date ?? .distantPast
     }
 
@@ -137,7 +146,8 @@ final class AppSettings: ObservableObject {
         SyncedSettings(alarmEnabled: alarmEnabled, method: method, anchor: anchor,
                        anchorMinutes: anchorMinutes, smartWindowMinutes: smartWindowMinutes,
                        stepsToDismiss: stepsToDismiss, latitude: latitude, longitude: longitude,
-                       placeName: placeName, setUpOnPhone: setUpOnPhone, modified: lastModified)
+                       placeName: placeName, setUpOnPhone: setUpOnPhone,
+                       tahajjud: tahajjud, modified: lastModified)
     }
 
     /// Takes the other device's settings if they're newer. Returns true if applied.
@@ -156,6 +166,7 @@ final class AppSettings: ObservableObject {
         longitude = other.longitude
         placeName = other.placeName
         setUpOnPhone = other.setUpOnPhone
+        if let t = other.tahajjud { tahajjud = t }
         lastModified = other.modified
         defaults.set(lastModified, forKey: Keys.modified)
         return true
@@ -181,6 +192,7 @@ final class AppSettings: ObservableObject {
         static let longitude = "longitude"
         static let placeName = "placeName"
         static let setUpOnPhone = "setUpOnPhone"
+        static let tahajjud = "tahajjud"
         static let modified = "settingsModified"
     }
 }

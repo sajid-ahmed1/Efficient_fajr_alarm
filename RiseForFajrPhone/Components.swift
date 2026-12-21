@@ -110,12 +110,14 @@ struct QuestionPage<Content: View>: View {
 /// Tomorrow's wake window on a coral card.
 struct PlanCard: View {
     let plan: AlarmPlan?
+    /// Shown under a Tahajjud alarm.
+    var fajrAlarm: AlarmPlan? = nil
     let placeName: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let plan {
-                Text(dayLabel(plan.windowStart))
+                Text(plan.kind == .tahajjud ? "Tahajjud · \(dayLabel(plan.windowStart))" : dayLabel(plan.windowStart))
                     .font(.system(size: 15, weight: .semibold))
                 Text("\(timeString(plan.windowStart))–\(timeString(plan.deadline))")
                     .font(Theme.display(44))
@@ -123,6 +125,10 @@ struct PlanCard: View {
                     .lineLimit(1)
                 Text("Fajr \(timeString(plan.fajr)) · Sunrise \(timeString(plan.sunrise))")
                     .font(.system(size: 15, weight: .medium))
+                if plan.kind == .tahajjud, let fajrAlarm {
+                    Text("Then Fajr alarm \(timeString(fajrAlarm.windowStart))–\(timeString(fajrAlarm.deadline))")
+                        .font(.system(size: 15, weight: .bold))
+                }
                 if let placeName {
                     Label(placeName, systemImage: "location.fill")
                         .font(.system(size: 13, weight: .semibold))
