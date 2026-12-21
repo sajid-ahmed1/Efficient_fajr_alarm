@@ -34,9 +34,12 @@ struct RingingView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(engine.steps) of \(settings.stepsToDismiss) steps walked")
 
-            Label("Stand up and walk", systemImage: "figure.walk")
+            Label(engine.isStanding ? "Keep walking" : "Stand up first",
+                  systemImage: engine.isStanding ? "figure.walk" : "arrow.up")
                 .font(.system(size: 14, weight: .semibold))
-                .labelStyle(PopLabelStyle(iconColor: Theme.mint))
+                .labelStyle(PopLabelStyle(iconColor: engine.isStanding ? Theme.mint : Theme.coral))
+                .contentTransition(.opacity)
+                .animation(.easeInOut, value: engine.isStanding)
         }
     }
 }

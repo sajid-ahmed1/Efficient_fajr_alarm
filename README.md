@@ -12,7 +12,7 @@ A watch-only SwiftUI app that wakes you for Fajr with a vibration, during light 
 
    If neither happens, it wakes you at the deadline.
 4. **Vibration**: `notifyUser(hapticType:repeatHandler:)` taps every 1.5 s. Turn on Silent Mode so it's vibration only.
-5. **Stopping it**: there's no stop or snooze button. The alarm ends after you walk a set number of steps (15 by default), counted by `CMPedometer`.
+5. **Stopping it**: there's no stop or snooze button. The alarm ends after you walk a set number of steps (15 by default), counted by `CMPedometer`. Steps only count while the barometric altimeter (`CMAltimeter`) shows your wrist at least 0.4 m above where it was lying, so swinging your arm while sitting up in bed doesn't work. Going more than 1.5 m below (downstairs) counts as up too. Without an altimeter or permission, all steps count.
 
 ## Build
 
@@ -34,4 +34,5 @@ Without XcodeGen: create a new **watchOS › App** (watch-only) project, add the
 - watchOS gives a smart alarm session at most 30 minutes, so the window is capped at 25 to leave time to ring. If the session ends before you walk, the alarm keeps vibrating whenever the app is on screen.
 - A determined sleeper can still take the watch off or force-quit the app. Walking steps is the strongest check the wrist allows.
 - The watch decides how often it reads heart rate overnight, often only every few minutes. Heart rate therefore backs up the motion signal and is never used alone. If Health access is denied, the app falls back to motion only.
+- The barometer reads to about ±10 cm and can drift if the weather or the room's air pressure changes, such as a door slamming or the air conditioning. The standing thresholds in `StandingDetector.swift` need testing on a real wrist.
 - The light-sleep thresholds in `AlarmEngine.swift` (`movementThreshold`, `movementSamplesToWake`) are first guesses and need tuning on a real wrist.

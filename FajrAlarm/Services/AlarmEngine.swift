@@ -8,7 +8,8 @@ import CoreMotion
 ///    sleep you barely move and your heart rate is at its lowest), so the
 ///    alarm goes off then.
 /// 3. If you stay still, the alarm goes off at the deadline anyway.
-/// 4. The alarm only stops after you've walked a set number of steps.
+/// 4. The alarm only stops after you've walked a set number of steps, and
+///    steps only count once the altimeter shows you've stood up.
 @MainActor
 final class AlarmEngine: NSObject, ObservableObject {
     static let shared = AlarmEngine()
@@ -27,6 +28,9 @@ final class AlarmEngine: NSObject, ObservableObject {
     /// Latest and baseline heart rate while watching, for display.
     @Published private(set) var heartRate: Int?
     @Published private(set) var baselineHeartRate: Int?
+    /// While ringing: whether steps are counting right now (you're standing,
+    /// or there's no altimeter to check with).
+    @Published private(set) var isStanding = false
 
     private var session: WKExtendedRuntimeSession?
     private let motion = CMMotionManager()
@@ -47,6 +51,11 @@ final class AlarmEngine: NSObject, ObservableObject {
     // Fallback step counter, used only if the pedometer is unavailable.
     private var fallbackSteps = 0
     private var lastPeak = Date.distantPast
+
+    // Standing check: steps only count while you're up.
+    private let standingDetector = StandingDetector()
+    /// Raw step total from the pedometer (or fallback) at the last update.
+    private var lastRawSteps = 0
 
     // MARK: - Scheduling
 
@@ -191,6 +200,8 @@ final class AlarmEngine: NSObject, ObservableObject {
         heartRateMonitor.onChange = nil
         steps = 0
         fallbackSteps = 0
+        lastRawSteps = 0
+        startStandingCheck()
 
         if let session, session.state == .running {
             // Repeats until the session is invalidated. Haptics only make
@@ -225,9 +236,23 @@ final class AlarmEngine: NSObject, ObservableObject {
         }
     }
 
-    private func updateSteps(_ count: Int) {
+    private func startStandingCheck() {
+        standingDetector.onChange = { [weak self] in
+            guard let self else { return }
+            self.isStanding = !self.standingDetector.isAvailable || self.standingDetector.isStanding
+        }
+        standingDetector.start()
+        isStanding = !standingDetector.isAvailable
+    }
+
+    /// `rawCount` is the total since ringing began. Only the new steps taken
+    /// while standing are added.
+    private func updateSteps(_ rawCount: Int) {
         guard phase == .ringing else { return }
-        steps = max(steps, count)
+        let newSteps = max(0, rawCount - lastRawSteps)
+        lastRawSteps = max(lastRawSteps, rawCount)
+        guard newSteps > 0, isStanding else { return }
+        steps += newSteps
         if steps >= AppSettings.shared.stepsToDismiss {
             dismiss()
         }
@@ -260,6 +285,9 @@ final class AlarmEngine: NSObject, ObservableObject {
     private func stopSensors() {
         motion.stopDeviceMotionUpdates()
         pedometer.stopUpdates()
+        standingDetector.stop()
+        standingDetector.onChange = nil
+        isStanding = false
         heartRateMonitor.stop()
         heartRateMonitor.onChange = nil
         heartRate = nil
