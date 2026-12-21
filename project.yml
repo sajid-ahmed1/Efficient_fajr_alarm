@@ -1,12 +1,15 @@
 name: RiseForFajr
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: com.sajidahmed
   deploymentTarget:
     iOS: "17.0"
     watchOS: "10.0"
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: 9X43RT8253
+    CODE_SIGN_STYLE: Automatic
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
@@ -26,13 +29,14 @@ targets:
       path: RiseForFajrPhone/Info.plist
       properties:
         CFBundleDisplayName: Rise for Fajr
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         NSLocationWhenInUseUsageDescription: "Your location is used to work out Fajr and sunrise times. It stays on your devices."
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.risefajr
+        PRODUCT_BUNDLE_IDENTIFIER: com.sajidahmed.riseforfajr
         TARGETED_DEVICE_FAMILY: "1"
 
   # Apple Watch app. Also runs on its own without the phone.
@@ -46,8 +50,9 @@ targets:
       path: FajrAlarm/Info.plist
       properties:
         CFBundleDisplayName: Rise for Fajr
+        ITSAppUsesNonExemptEncryption: false
         WKApplication: true
-        WKCompanionAppBundleIdentifier: com.example.risefajr
+        WKCompanionAppBundleIdentifier: com.sajidahmed.riseforfajr
         WKRunsIndependentlyOfCompanionApp: true
         # "Smart alarm" background mode: lets the app run a
         # WKExtendedRuntimeSession of type smart alarm overnight.
@@ -55,6 +60,7 @@ targets:
           - alarm
         NSLocationWhenInUseUsageDescription: "Your location is used to work out Fajr and sunrise times."
         NSHealthShareUsageDescription: "Heart rate helps tell when you're in light sleep, so you wake up feeling fresher."
+        NSHealthUpdateUsageDescription: "Rise for Fajr only reads your heart rate. It does not save anything to Health."
         NSMotionUsageDescription: "Motion is used to sense light sleep and to count the steps that turn the alarm off."
     entitlements:
       path: FajrAlarm/FajrAlarm.entitlements
@@ -63,4 +69,4 @@ targets:
     settings:
       base:
         # Must start with the iPhone app's bundle ID.
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.risefajr.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: com.sajidahmed.riseforfajr.watchkitapp
