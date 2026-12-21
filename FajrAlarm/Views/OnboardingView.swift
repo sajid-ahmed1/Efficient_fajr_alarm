@@ -1,0 +1,112 @@
+import SwiftUI
+import CoreMotion
+
+struct OnboardingView: View {
+    @EnvironmentObject private var settings: AppSettings
+    @EnvironmentObject private var engine: AlarmEngine
+    @StateObject private var location = LocationService()
+    @State private var step = 0
+
+    private let pedometer = CMPedometer()
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch step {
+                case 0:
+                    page(icon: "moon.stars.fill",
+                         title: "Fajr",
+                         text: "Wake up for Fajr, gently and on time.",
+                         button: "Start") { step += 1 }
+                case 1:
+                    page(icon: "waveform.path.ecg",
+                         title: "Light sleep",
+                         text: "In the last part of your wake window, your watch waits until you're sleeping lightly, then taps your wrist.",
+                         button: "Next") { step += 1 }
+                case 2:
+                    page(icon: "figure.walk",
+                         title: "Get up",
+                         text: "There's no snooze and no stop button. Stand up and walk \(settings.stepsToDismiss) steps to turn it off.",
+                         button: "Next") { step += 1 }
+                case 3:
+                    page(icon: "location.fill",
+                         title: "Location",
+                         text: location.errorMessage ?? "Fajr times depend on where you are.",
+                         button: location.isUpdating ? "Locating…" : (location.errorMessage == nil ? "Allow" : "Try again")) {
+                        location.requestLocation { ok in if ok { step += 1 } }
+                    }
+                case 4:
+                    page(icon: "figure.walk.motion",
+                         title: "Motion",
+                         text: "Motion lets the watch sense light sleep and count your steps.",
+                         button: "Allow") { requestMotion() }
+                case 5:
+                    wakeTimePage
+                case 6:
+                    page(icon: "bell.slash.fill",
+                         title: "Vibrate only",
+                         text: "Turn on Silent Mode in Control Center so the alarm only vibrates.",
+                         button: "Next") { step += 1 }
+                default:
+                    page(icon: "bed.double.fill",
+                         title: "All set",
+                         text: "Wear your watch to bed with at least 30% battery.",
+                         button: "Done") {
+                        settings.hasOnboarded = true
+                        engine.reschedule()
+                    }
+                }
+            }
+            .animation(.easeInOut, value: step)
+        }
+    }
+
+    private var wakeTimePage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Wake me by")
+                    .font(.headline)
+                Picker("Measured from", selection: $settings.anchor) {
+                    ForEach(WakeAnchor.allCases) { Text($0.name).tag($0) }
+                }
+                .frame(height: 50)
+                Stepper("\(settings.anchorMinutes) min", value: $settings.anchorMinutes, in: 0...120, step: 5)
+                Text(settings.anchor == .beforeSunrise
+                     ? "\(settings.anchorMinutes) min before sunrise at the latest."
+                     : "\(settings.anchorMinutes) min after Fajr starts at the latest.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("Next") { step += 1 }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.indigo)
+            }
+        }
+    }
+
+    private func page(icon: String, title: String, text: String, button: String, action: @escaping () -> Void) -> some View {
+        ScrollView {
+            VStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 34))
+                    .foregroundStyle(.indigo)
+                Text(title)
+                    .font(.title3.bold())
+                Text(text)
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+                Button(button, action: action)
+                    .buttonStyle(.borderedProminent)
+                    .tint(.indigo)
+            }
+        }
+    }
+
+    /// Asking for recent step data shows the Motion & Fitness prompt.
+    private func requestMotion() {
+        guard CMPedometer.isStepCountingAvailable() else { step += 1; return }
+        pedometer.queryPedometerData(from: Date().addingTimeInterval(-3600), to: Date()) { _, _ in
+            DispatchQueue.main.async { step += 1 }
+        }
+    }
+}

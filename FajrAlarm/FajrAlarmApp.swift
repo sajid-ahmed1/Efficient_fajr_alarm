@@ -1,0 +1,45 @@
+import SwiftUI
+import WatchKit
+
+@main
+struct FajrAlarmApp: App {
+    @WKApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var settings = AppSettings.shared
+    @StateObject private var engine = AlarmEngine.shared
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environmentObject(settings)
+                .environmentObject(engine)
+        }
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, WKApplicationDelegate {
+    /// The system calls this when a scheduled smart alarm session starts,
+    /// launching the app in the background if needed.
+    func handle(_ extendedRuntimeSession: WKExtendedRuntimeSession) {
+        AlarmEngine.shared.adopt(extendedRuntimeSession)
+    }
+
+    func applicationDidBecomeActive() {
+        AlarmEngine.shared.reschedule()
+    }
+}
+
+struct RootView: View {
+    @EnvironmentObject private var settings: AppSettings
+    @EnvironmentObject private var engine: AlarmEngine
+
+    var body: some View {
+        if !settings.hasOnboarded {
+            OnboardingView()
+        } else if engine.phase == .ringing {
+            RingingView()
+        } else {
+            HomeView()
+        }
+    }
+}

@@ -1,1 +1,32 @@
-# Efficient_fajr_alarm
+# Fajr Alarm (Apple Watch)
+
+A watch-only SwiftUI app that wakes you for Fajr with a vibration, during light sleep, and only stops once you've got up and walked.
+
+## How it works
+
+1. **Fajr and sunrise** are calculated on the watch from your location (no network). You can pick from these calculation methods: MWL, ISNA, Egyptian, Umm al-Qura and Karachi.
+2. **Wake-by time**: N minutes before sunrise (the later part of Fajr), or N minutes after Fajr starts.
+3. **Smart window**: up to 25 minutes before that time, a watchOS *smart alarm* session (`WKExtendedRuntimeSession`) starts and watches wrist movement. Movement means light sleep, so it wakes you then. If you stay still, it wakes you at the deadline.
+4. **Vibration**: `notifyUser(hapticType:repeatHandler:)` taps every 1.5 s. Turn on Silent Mode so it's vibration only.
+5. **Stopping it**: there's no stop or snooze button. The alarm ends after you walk a set number of steps (15 by default), counted by `CMPedometer`.
+
+## Build
+
+Requires Xcode 15+ and watchOS 10+.
+
+```sh
+brew install xcodegen
+xcodegen          # creates FajrAlarm.xcodeproj from project.yml
+open FajrAlarm.xcodeproj
+```
+
+Set your Team and a unique bundle ID, then run on a real watch. Smart alarm sessions, motion and the pedometer don't work properly in the simulator.
+
+Without XcodeGen: create a new **watchOS › App** (watch-only) project, add the `FajrAlarm/` sources, add the **Background Modes › Smart alarm** capability, and add the two usage descriptions from `project.yml` to Info.
+
+## Limits to know
+
+- Third-party apps can't read Apple's sleep stages live. Those are only written to HealthKit after you wake. Light sleep is estimated from movement, as other smart alarms do.
+- watchOS gives a smart alarm session at most 30 minutes, so the window is capped at 25 to leave time to ring. If the session ends before you walk, the alarm keeps vibrating whenever the app is on screen.
+- A determined sleeper can still take the watch off or force-quit the app. Walking steps is the strongest check the wrist allows.
+- The light-sleep thresholds in `AlarmEngine.swift` (`movementThreshold`, `movementSamplesToWake`) are first guesses and need tuning on a real wrist.

@@ -1,0 +1,31 @@
+name: FajrAlarm
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    watchOS: "10.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  FajrAlarm:
+    type: application
+    platform: watchOS
+    sources:
+      - path: FajrAlarm
+    info:
+      path: FajrAlarm/Info.plist
+      properties:
+        CFBundleDisplayName: Fajr
+        WKApplication: true
+        WKWatchOnly: true
+        # "Smart alarm" background mode: lets the app run a
+        # WKExtendedRuntimeSession of type smart alarm overnight.
+        WKBackgroundModes:
+          - alarm
+        NSLocationWhenInUseUsageDescription: "Your location is used to calculate today's Fajr and sunrise times."
+        NSMotionUsageDescription: "Motion is used to sense light sleep and to count the steps that turn the alarm off."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.fajralarm

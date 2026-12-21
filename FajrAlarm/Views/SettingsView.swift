@@ -1,0 +1,54 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @EnvironmentObject private var settings: AppSettings
+    @EnvironmentObject private var engine: AlarmEngine
+    @StateObject private var location = LocationService()
+
+    var body: some View {
+        List {
+            Section("Wake me by") {
+                Picker("From", selection: $settings.anchor) {
+                    ForEach(WakeAnchor.allCases) { Text($0.name).tag($0) }
+                }
+                Stepper("\(settings.anchorMinutes) min", value: $settings.anchorMinutes, in: 0...120, step: 5)
+            }
+
+            Section {
+                Stepper("\(settings.smartWindowMinutes) min", value: $settings.smartWindowMinutes,
+                        in: 5...AppSettings.maxSmartWindow, step: 5)
+            } header: {
+                Text("Smart window")
+            } footer: {
+                Text("How early it may wake you if you're in light sleep.")
+            }
+
+            Section("Steps to stop") {
+                Stepper("\(settings.stepsToDismiss) steps", value: $settings.stepsToDismiss, in: 10...60, step: 5)
+            }
+
+            Section("Fajr calculation") {
+                Picker("Method", selection: $settings.method) {
+                    ForEach(CalculationMethod.allCases) { Text($0.name).tag($0) }
+                }
+            }
+
+            Section {
+                Button(location.isUpdating ? "Locating…" : "Update location") {
+                    location.requestLocation { _ in engine.reschedule() }
+                }
+                if let error = location.errorMessage {
+                    Text(error).font(.footnote).foregroundStyle(.orange)
+                }
+                Button("Test alarm") { engine.startTest() }
+            } footer: {
+                Text("The test rings in about 10 seconds. Walk to stop it.")
+            }
+        }
+        .navigationTitle("Settings")
+        .onChange(of: settings.anchor) { engine.reschedule() }
+        .onChange(of: settings.anchorMinutes) { engine.reschedule() }
+        .onChange(of: settings.smartWindowMinutes) { engine.reschedule() }
+        .onChange(of: settings.method) { engine.reschedule() }
+    }
+}
