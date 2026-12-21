@@ -75,7 +75,8 @@ struct OnboardingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Wake me by")
-                    .font(.headline)
+                    .font(Theme.display(20))
+                    .foregroundStyle(Theme.coral)
                 Picker("Measured from", selection: $settings.anchor) {
                     ForEach(WakeAnchor.allCases) { Text($0.name).tag($0) }
                 }
@@ -85,29 +86,37 @@ struct OnboardingView: View {
                      ? "\(settings.anchorMinutes) min before sunrise at the latest."
                      : "\(settings.anchorMinutes) min after Fajr starts at the latest.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondary)
                 Button("Next") { step += 1 }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.indigo)
+                    .buttonStyle(PopButtonStyle())
             }
         }
     }
 
+    private let pageCount = 9
+    private let iconColors: [Color] = [Theme.coral, Theme.violet, Theme.mint, Theme.coral,
+                                       Theme.violet, Theme.coral, Theme.mint, Theme.violet, Theme.coral]
+
     private func page(icon: String, title: String, text: String, button: String, action: @escaping () -> Void) -> some View {
         ScrollView {
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.system(size: 34))
-                    .foregroundStyle(.indigo)
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundStyle(.black)
+                    .frame(width: 58, height: 58)
+                    .background(iconColors[min(step, iconColors.count - 1)],
+                                in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .rotationEffect(.degrees(step.isMultiple(of: 2) ? -6 : 6))
                 Text(title)
-                    .font(.title3.bold())
+                    .font(Theme.display(26))
                 Text(text)
                     .font(.footnote)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondary)
+                PageDots(count: pageCount, current: step)
+                    .padding(.top, 2)
                 Button(button, action: action)
-                    .buttonStyle(.borderedProminent)
-                    .tint(.indigo)
+                    .buttonStyle(PopButtonStyle())
             }
         }
     }

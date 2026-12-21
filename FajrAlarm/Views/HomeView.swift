@@ -13,7 +13,8 @@ struct HomeView: View {
                 }
 
                 Toggle("Alarm", isOn: $settings.alarmEnabled)
-                    .tint(.indigo)
+                    .font(.system(size: 16, weight: .semibold))
+                    .tint(Theme.mint)
                     .onChange(of: settings.alarmEnabled) { engine.reschedule() }
 
                 if let error = engine.lastError {
@@ -25,10 +26,16 @@ struct HomeView: View {
                 NavigationLink {
                     SettingsView()
                 } label: {
-                    Label("Settings", systemImage: "gearshape")
+                    Label {
+                        Text("Settings").font(.system(size: 16, weight: .semibold))
+                    } icon: {
+                        Image(systemName: "gearshape.fill").foregroundStyle(Theme.violet)
+                    }
                 }
             }
-            .navigationTitle("Fajr")
+            .navigationTitle {
+                Text("Fajr").font(Theme.display(18)).foregroundStyle(Theme.coral)
+            }
         }
     }
 
@@ -38,31 +45,43 @@ struct HomeView: View {
             Text("Set your location in Settings.")
                 .foregroundStyle(.secondary)
         } else if engine.phase == .watching {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 6) {
                 Label("Watching your sleep", systemImage: "waveform.path.ecg")
-                    .foregroundStyle(.indigo)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.violet)
                 if let plan = engine.plan {
-                    Text("Alarm by \(plan.deadline.formatted(date: .omitted, time: .shortened))")
-                        .font(.footnote)
+                    Text("Alarm by \(time(plan.deadline))")
+                        .font(Theme.display(22))
                 }
                 if let bpm = engine.heartRate {
-                    Label(engine.baselineHeartRate.map { "\(bpm) bpm · usual \($0)" } ?? "\(bpm) bpm",
-                          systemImage: "heart.fill")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Image(systemName: "heart.fill").foregroundStyle(Theme.coral)
+                        Text("\(bpm)").font(Theme.display(20))
+                        Text(engine.baselineHeartRate.map { "bpm · usual \($0)" } ?? "bpm")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
             }
         } else if let plan = engine.plan, settings.alarmEnabled {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(dayLabel(plan.windowStart))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12, weight: .semibold))
                 Text("\(time(plan.windowStart))–\(time(plan.deadline))")
-                    .font(.title3.bold())
+                    .font(Theme.display(26))
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
                 Text("Fajr \(time(plan.fajr)) · Sunrise \(time(plan.sunrise))")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12, weight: .medium))
             }
+            .foregroundStyle(.black)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.coral, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         } else {
             Text(settings.alarmEnabled ? "No alarm scheduled." : "Alarm is off.")
                 .foregroundStyle(.secondary)

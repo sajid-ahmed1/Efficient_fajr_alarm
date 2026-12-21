@@ -45,7 +45,10 @@ struct SettingsView: View {
                 Text("The test rings in about 10 seconds. Walk to stop it.")
             }
         }
-        .navigationTitle("Settings")
+        .navigationTitle {
+            Text("Settings").font(Theme.display(18)).foregroundStyle(Theme.coral)
+        }
+        .tint(Theme.coral)
         .onChange(of: settings.anchor) { engine.reschedule() }
         .onChange(of: settings.anchorMinutes) { engine.reschedule() }
         .onChange(of: settings.smartWindowMinutes) { engine.reschedule() }
