@@ -4,7 +4,7 @@ import UserNotifications
 
 /// A Fajr alarm on the iPhone for mornings after Tahajjud, in case the watch
 /// couldn't schedule its second alarm. Set days ahead, and cancelled for a
-/// morning once the watch says you've walked.
+/// morning once the watch says its alarm is off.
 ///
 /// iOS 26 and later use a real alarm, which rings through Silent Mode and
 /// Focus. Earlier versions fall back to notifications, which don't.

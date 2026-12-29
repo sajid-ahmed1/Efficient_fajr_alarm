@@ -11,6 +11,8 @@ enum AlarmKind: String, Codable {
 /// at `deadline` at the latest.
 struct AlarmPlan: Codable, Equatable {
     var kind: AlarmKind = .fajr
+    /// Started with the Test alarm button.
+    var isTest = false
     let fajr: Date
     let sunrise: Date
     let windowStart: Date
@@ -135,10 +137,11 @@ struct AlarmPlan: Codable, Equatable {
 }
 
 extension AlarmPlan {
-    /// Plans saved before Tahajjud was added have no kind.
+    /// Plans saved before Tahajjud was added have no kind, and older ones no isTest.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(kind: try c.decodeIfPresent(AlarmKind.self, forKey: .kind) ?? .fajr,
+                  isTest: try c.decodeIfPresent(Bool.self, forKey: .isTest) ?? false,
                   fajr: try c.decode(Date.self, forKey: .fajr),
                   sunrise: try c.decode(Date.self, forKey: .sunrise),
                   windowStart: try c.decode(Date.self, forKey: .windowStart),

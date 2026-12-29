@@ -67,7 +67,6 @@ struct SyncedSettings: Codable, Equatable {
     var anchor: WakeAnchor
     var anchorMinutes: Int
     var smartWindowMinutes: Int
-    var stepsToDismiss: Int
     var latitude: Double?
     var longitude: Double?
     var placeName: String?
@@ -94,8 +93,6 @@ final class AppSettings: ObservableObject {
     @Published var anchorMinutes: Int { didSet { save(anchorMinutes, Keys.anchorMinutes) } }
     /// How long before the latest wake-up time the watch starts looking for light sleep.
     @Published var smartWindowMinutes: Int { didSet { save(smartWindowMinutes, Keys.smartWindow) } }
-    /// Steps needed to turn the alarm off.
-    @Published var stepsToDismiss: Int { didSet { save(stepsToDismiss, Keys.steps) } }
     @Published var latitude: Double? { didSet { save(latitude, Keys.latitude) } }
     @Published var longitude: Double? { didSet { save(longitude, Keys.longitude) } }
     /// Town or city, for display.
@@ -128,7 +125,6 @@ final class AppSettings: ObservableObject {
         anchor = WakeAnchor(rawValue: defaults.string(forKey: Keys.anchor) ?? "") ?? .beforeSunrise
         anchorMinutes = defaults.object(forKey: Keys.anchorMinutes) as? Int ?? 30
         smartWindowMinutes = defaults.object(forKey: Keys.smartWindow) as? Int ?? 20
-        stepsToDismiss = defaults.object(forKey: Keys.steps) as? Int ?? 15
         latitude = defaults.object(forKey: Keys.latitude) as? Double
         longitude = defaults.object(forKey: Keys.longitude) as? Double
         placeName = defaults.string(forKey: Keys.placeName)
@@ -145,7 +141,7 @@ final class AppSettings: ObservableObject {
     var snapshot: SyncedSettings {
         SyncedSettings(alarmEnabled: alarmEnabled, method: method, anchor: anchor,
                        anchorMinutes: anchorMinutes, smartWindowMinutes: smartWindowMinutes,
-                       stepsToDismiss: stepsToDismiss, latitude: latitude, longitude: longitude,
+                       latitude: latitude, longitude: longitude,
                        placeName: placeName, setUpOnPhone: setUpOnPhone,
                        tahajjud: tahajjud, modified: lastModified)
     }
@@ -161,7 +157,6 @@ final class AppSettings: ObservableObject {
         anchor = other.anchor
         anchorMinutes = other.anchorMinutes
         smartWindowMinutes = other.smartWindowMinutes
-        stepsToDismiss = other.stepsToDismiss
         latitude = other.latitude
         longitude = other.longitude
         placeName = other.placeName
@@ -187,7 +182,6 @@ final class AppSettings: ObservableObject {
         static let anchor = "anchor"
         static let anchorMinutes = "anchorMinutes"
         static let smartWindow = "smartWindowMinutes"
-        static let steps = "stepsToDismiss"
         static let latitude = "latitude"
         static let longitude = "longitude"
         static let placeName = "placeName"

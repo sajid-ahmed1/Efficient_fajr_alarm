@@ -50,12 +50,6 @@ struct PhoneHomeView: View {
 
                 tahajjudSection
 
-                Section("Turn off with") {
-                    Stepper(value: $settings.stepsToDismiss, in: 10...60, step: 5) {
-                        Text("\(settings.stepsToDismiss) steps")
-                    }
-                }
-
                 Section("Fajr time") {
                     Picker("Method", selection: $settings.method) {
                         ForEach(CalculationMethod.allCases) { Text($0.name).tag($0) }

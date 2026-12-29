@@ -31,7 +31,9 @@ final class AppDelegate: NSObject, WKApplicationDelegate {
     }
 
     func applicationDidBecomeActive() {
-        AlarmEngine.shared.reschedule()
+        AlarmEngine.shared.reschedule(becameActive: true)
+        // For the reminder to set the next alarm. Only asks once.
+        if AppSettings.shared.hasOnboarded { Task { await FajrBackup.requestPermission() } }
     }
 }
 

@@ -17,7 +17,7 @@ final class SettingsSync: NSObject, ObservableObject {
     /// Called after settings from the other device were applied.
     var onReceive: (() -> Void)?
 
-    /// iPhone only: the watch's Fajr alarm was walked off. Carries that
+    /// iPhone only: the watch's Fajr alarm was turned off. Carries that
     /// morning's sunrise, so the backup for it can be cancelled.
     var onFajrDone: ((Date) -> Void)?
 

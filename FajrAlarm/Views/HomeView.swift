@@ -13,7 +13,7 @@ struct HomeView: View {
                 }
 
                 Toggle("Alarm", isOn: $settings.alarmEnabled)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .tint(Theme.mint)
                     .onChange(of: settings.alarmEnabled) { engine.reschedule() }
 
@@ -27,12 +27,13 @@ struct HomeView: View {
                     SettingsView()
                 } label: {
                     Label {
-                        Text("Settings").font(.system(size: 16, weight: .semibold))
+                        Text("Settings").font(.system(size: 14, weight: .semibold))
                     } icon: {
                         Image(systemName: "gearshape.fill").foregroundStyle(Theme.violet)
                     }
                 }
             }
+            .environment(\.defaultMinListRowHeight, 36)
             .navigationTitle {
                 Text("Rise for Fajr").font(Theme.display(16)).foregroundStyle(Theme.coral).lineLimit(1).minimumScaleFactor(0.7)
             }
@@ -41,7 +42,10 @@ struct HomeView: View {
 
     @ViewBuilder
     private var status: some View {
-        if !settings.hasLocation {
+        if engine.isTest {
+            Text("Test alarm rings in a few seconds.")
+                .foregroundStyle(.secondary)
+        } else if !settings.hasLocation {
             Text("Set your location in Settings.")
                 .foregroundStyle(.secondary)
         } else if engine.phase == .watching {

@@ -12,14 +12,14 @@ struct PhoneOnboardingView: View {
     @State private var showCustomNights = false
 
     private enum Page {
-        case welcome, whyLightSleep, whereAreYou, whichMethod, latestTime, howEarly, howManySteps
+        case welcome, whyLightSleep, whereAreYou, whichMethod, latestTime, howEarly
         case tahajjud, whichThird, whenInThird, whichNights, backup
         case yourWatch
     }
 
     /// Saying yes to Tahajjud adds its questions.
     private var pages: [Page] {
-        [.welcome, .whyLightSleep, .whereAreYou, .whichMethod, .latestTime, .howEarly, .howManySteps, .tahajjud]
+        [.welcome, .whyLightSleep, .whereAreYou, .whichMethod, .latestTime, .howEarly, .tahajjud]
             + (settings.tahajjud.enabled ? [.whichThird, .whenInThird, .whichNights, .backup] : [])
             + [.yourWatch]
     }
@@ -33,7 +33,6 @@ struct PhoneOnboardingView: View {
             case .whichMethod: whichMethod
             case .latestTime: latestTime
             case .howEarly: howEarly
-            case .howManySteps: howManySteps
             case .tahajjud: wakeForTahajjud
             case .whichThird: whichThird
             case .whenInThird: whenInThird
@@ -72,7 +71,7 @@ struct PhoneOnboardingView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Rise for Fajr")
                     .font(Theme.display(44))
-                Text("Your watch waits until you're in light sleep, taps your wrist, and only stops once you're up and walking.")
+                Text("Your watch waits until you're in light sleep, taps your wrist, and stops by itself once you're up.")
                     .font(.system(size: 18))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -258,22 +257,6 @@ struct PhoneOnboardingView: View {
         let end = AlarmPlan.deadline(for: t, anchor: settings.anchor, minutes: settings.anchorMinutes)
         let start = max(t.fajr, end.addingTimeInterval(TimeInterval(-minutes * 60)))
         return "\(timeString(start))–\(timeString(end))"
-    }
-
-    // MARK: Steps
-
-    private var howManySteps: some View {
-        QuestionPage(step: step, stepCount: pages.count,
-                     title: "How many steps to turn it off?",
-                     subtitle: "There's no snooze. The alarm stops when you stand up and walk.",
-                     button: "Continue", onBack: back, action: next) {
-            ForEach([(10, "Easy"), (15, "Recommended"), (25, "Harder"), (40, "Hard to ignore")], id: \.0) { steps, label in
-                ChoiceCard(title: "\(steps) steps", detail: label,
-                           isSelected: settings.stepsToDismiss == steps) {
-                    settings.stepsToDismiss = steps
-                }
-            }
-        }
     }
 
     // MARK: Tahajjud

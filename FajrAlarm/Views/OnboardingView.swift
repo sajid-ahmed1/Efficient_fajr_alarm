@@ -47,7 +47,7 @@ struct OnboardingView: View {
                 case .getUp:
                     page(icon: "figure.walk",
                          title: "Get up",
-                         text: "There's no snooze and no stop button. Stand up and walk \(settings.stepsToDismiss) steps to turn it off.",
+                         text: "Just get up. After 5 seconds of standing or walking, the alarm turns itself off.",
                          button: "Next", action: next)
                 case .location:
                     page(icon: "location.fill",
@@ -59,7 +59,7 @@ struct OnboardingView: View {
                 case .motion:
                     page(icon: "figure.walk.motion",
                          title: "Motion",
-                         text: "Motion lets the watch sense light sleep and count your steps.",
+                         text: "Motion lets the watch sense light sleep and notice when you get up.",
                          button: "Allow", action: requestMotion)
                 case .heartRate:
                     page(icon: "heart.fill",
@@ -97,6 +97,8 @@ struct OnboardingView: View {
                          button: "Done") {
                         settings.hasOnboarded = true
                         engine.reschedule()
+                        // For the reminder to set the next alarm.
+                        Task { await FajrBackup.requestPermission() }
                     }
                 }
             }

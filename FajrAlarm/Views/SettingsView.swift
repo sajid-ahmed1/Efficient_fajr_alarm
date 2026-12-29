@@ -7,67 +7,57 @@ struct SettingsView: View {
 
     var body: some View {
         List {
-            Section("Wake me by") {
-                Picker("From", selection: $settings.anchor) {
-                    ForEach(WakeAnchor.allCases) { Text($0.name).tag($0) }
-                }
-                Stepper("\(settings.anchorMinutes) min", value: $settings.anchorMinutes, in: 0...120, step: 5)
-            }
-
             Section {
-                Stepper("\(settings.smartWindowMinutes) min", value: $settings.smartWindowMinutes,
-                        in: 5...AppSettings.maxSmartWindow, step: 5)
-            } header: {
-                Text("Smart window")
+                SettingRow(title: "Count from", selection: $settings.anchor,
+                           options: WakeAnchor.allCases, label: \.name)
+                SettingRow(title: "Wake me by", selection: $settings.anchorMinutes,
+                           options: Array(stride(from: 0, through: 120, by: 5)), label: minutes)
+                SettingRow(title: "Up to", selection: $settings.smartWindowMinutes,
+                           options: Array(stride(from: 5, through: AppSettings.maxSmartWindow, by: 5))) { "\($0) min early" }
             } footer: {
-                Text("How early it may wake you if you're in light sleep.")
-            }
-
-            Section("Steps to stop") {
-                Stepper("\(settings.stepsToDismiss) steps", value: $settings.stepsToDismiss, in: 10...60, step: 5)
+                Text("It may wake you early if you're in light sleep.")
             }
 
             Section {
                 Toggle("Tahajjud", isOn: $settings.tahajjud.enabled)
                     .tint(Theme.mint)
                 if settings.tahajjud.enabled {
-                    Picker("Part", selection: $settings.tahajjud.third) {
-                        ForEach([NightThird.last, .middle]) { Text($0.name).tag($0) }
-                    }
-                    Picker("Wake me", selection: $settings.tahajjud.moment) {
-                        Text("Near the end").tag(ThirdMoment.nearEnd)
-                        Text("Middle").tag(ThirdMoment.middle)
-                        Text("At the start").tag(ThirdMoment.start)
-                    }
+                    SettingRow(title: "Part", selection: $settings.tahajjud.third,
+                               options: [.last, .middle], label: \.name)
+                    SettingRow(title: "Wake me", selection: $settings.tahajjud.moment,
+                               options: [.nearEnd, .middle, .start], label: momentName)
                     if settings.tahajjud.moment == .nearEnd {
-                        Stepper("\(settings.tahajjud.minutesBeforeEnd) min before end",
-                                value: $settings.tahajjud.minutesBeforeEnd, in: 20...120, step: 5)
+                        SettingRow(title: "Before end", selection: $settings.tahajjud.minutesBeforeEnd,
+                                   options: Array(stride(from: 20, through: 120, by: 5)), label: minutes)
                     }
                 }
             } footer: {
                 if settings.tahajjud.enabled { Text("Choose which nights on your iPhone.") }
             }
 
-            Section("Fajr calculation") {
-                Picker("Method", selection: $settings.method) {
-                    ForEach(CalculationMethod.allCases) { Text($0.name).tag($0) }
+            Section {
+                SettingRow(title: "Method", selection: $settings.method,
+                           options: CalculationMethod.allCases, label: \.name)
+                Button(location.isUpdating ? "Locating…" : "Update location") {
+                    location.requestLocation { _ in engine.reschedule() }
+                }
+                .disabled(location.isUpdating)
+                if let error = location.errorMessage {
+                    Text(error).font(.footnote).foregroundStyle(.orange)
                 }
             }
 
             Section {
-                Button(location.isUpdating ? "Locating…" : "Update location") {
-                    location.requestLocation { _ in engine.reschedule() }
-                }
-                if let error = location.errorMessage {
-                    Text(error).font(.footnote).foregroundStyle(.orange)
-                }
-                Button("Test alarm") { engine.startTest() }
+                Button(engine.isTest ? "Get ready…" : "Test alarm") { engine.startTest() }
+                    .disabled(engine.isTest || engine.phase == .watching)
             } footer: {
-                Text("The test rings in about 10 seconds. Walk to stop it.")
+                Text("Rings in about 10 seconds. Sit or lie still, then stand up when it rings.")
             }
         }
+        .font(.system(size: 14, weight: .medium))
+        .environment(\.defaultMinListRowHeight, 34)
         .navigationTitle {
-            Text("Settings").font(Theme.display(18)).foregroundStyle(Theme.coral)
+            Text("Settings").font(Theme.display(16)).foregroundStyle(Theme.coral)
         }
         .tint(Theme.coral)
         .onChange(of: settings.anchor) { engine.reschedule() }
@@ -77,6 +67,16 @@ struct SettingsView: View {
         .onChange(of: settings.tahajjud) { engine.reschedule() }
         .onChange(of: settings.tahajjud.enabled) { _, isOn in
             if isOn { Task { await FajrBackup.requestPermission() } }
+        }
+    }
+
+    private func minutes(_ value: Int) -> String { "\(value) min" }
+
+    private func momentName(_ moment: ThirdMoment) -> String {
+        switch moment {
+        case .nearEnd: return "Near the end"
+        case .middle: return "Middle"
+        case .start: return "At the start"
         }
     }
 }

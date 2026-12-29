@@ -62,7 +62,7 @@ targets:
         NSLocationWhenInUseUsageDescription: "Your location is used to work out Fajr and sunrise times."
         NSHealthShareUsageDescription: "Heart rate helps tell when you're in light sleep, so you wake up feeling fresher."
         NSHealthUpdateUsageDescription: "Rise for Fajr only reads your heart rate. It does not save anything to Health."
-        NSMotionUsageDescription: "Motion is used to sense light sleep and to count the steps that turn the alarm off."
+        NSMotionUsageDescription: "Motion is used to sense light sleep and to notice when you get up, which turns the alarm off."
     entitlements:
       path: FajrAlarm/FajrAlarm.entitlements
       properties:

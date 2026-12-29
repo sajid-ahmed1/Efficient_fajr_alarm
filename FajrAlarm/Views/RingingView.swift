@@ -1,60 +1,47 @@
 import SwiftUI
 
+/// Shown if you look at the watch while it rings. You don't have to: getting
+/// up turns the alarm off either way.
 struct RingingView: View {
-    @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var engine: AlarmEngine
 
     private var progress: Double {
-        min(1, Double(engine.steps) / Double(max(1, settings.stepsToDismiss)))
+        1 - Double(engine.secondsLeft) / UprightTracker.secondsNeeded
     }
 
     var body: some View {
         VStack(spacing: 8) {
-            Text("Time for \(engine.kind.name)")
-                .font(Theme.display(20))
+            Text(engine.isTest ? "Test alarm" : "Time for \(engine.kind.name)")
+                .font(Theme.display(17))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
 
             ZStack {
                 Circle()
-                    .stroke(Color.white.opacity(0.12), lineWidth: 14)
+                    .stroke(Color.white.opacity(0.12), lineWidth: 9)
                 Circle()
                     .trim(from: 0, to: progress)
-                    .stroke(Theme.coral, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .stroke(engine.isUp ? Theme.mint : Theme.coral,
+                            style: StrokeStyle(lineWidth: 9, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .animation(.spring, value: progress)
-                VStack(spacing: 0) {
-                    Text("\(engine.steps)")
-                        .font(Theme.display(engine.kind == .tahajjud ? 30 : 44))
-                        .contentTransition(.numericText())
-                    Text("of \(settings.stepsToDismiss) steps")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Theme.secondary)
-                }
+                    .animation(.linear(duration: 0.5), value: progress)
+                Text("\(engine.secondsLeft)")
+                    .font(Theme.display(38))
+                    .contentTransition(.numericText())
+                    .animation(.default, value: engine.secondsLeft)
             }
-            .frame(width: engine.kind == .tahajjud ? 88 : 120, height: engine.kind == .tahajjud ? 88 : 120)
+            .frame(minWidth: 60, maxWidth: 92, minHeight: 60, maxHeight: 92)
+            .padding(5)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(engine.steps) of \(settings.stepsToDismiss) steps walked")
+            .accessibilityLabel("\(engine.secondsLeft) seconds left")
 
-            Label(engine.isStanding ? "Keep walking" : "Stand up first",
-                  systemImage: engine.isStanding ? "figure.walk" : "arrow.up")
-                .font(.system(size: 14, weight: .semibold))
-                .labelStyle(PopLabelStyle(iconColor: engine.isStanding ? Theme.mint : Theme.coral))
-                .contentTransition(.opacity)
-                .animation(.easeInOut, value: engine.isStanding)
+            Text(engine.isUp ? "Stay up" : "Get up to turn it off")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(engine.isUp ? Theme.mint : Theme.secondary)
 
-            if engine.kind == .tahajjud {
-                Button("Not tonight") { engine.endTahajjud() }
-                    .buttonStyle(PopButtonStyle(color: Theme.violet, height: 34, fontSize: 14))
-            }
-        }
-    }
-}
-
-private struct PopLabelStyle: LabelStyle {
-    let iconColor: Color
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 5) {
-            configuration.icon.foregroundStyle(iconColor)
-            configuration.title
+            Button("Stop") { engine.stopAlarm() }
+                .buttonStyle(PopButtonStyle(height: 32, fontSize: 14))
+                .padding(.horizontal, 24)
         }
     }
 }
